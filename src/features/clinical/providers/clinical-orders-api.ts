@@ -135,11 +135,6 @@ export function createClinicalOrdersApi(context: ClinicalOrderContext) {
         `${base(context.organizationId)}/${encodeURIComponent(id)}/results/${encodeURIComponent(resultId)}/amend`,
         input,
       ),
-    enterResultInError: (id: string, resultId: string, reason: string) =>
-      post<ClinicalOrderResult>(
-        `${base(context.organizationId)}/${encodeURIComponent(id)}/results/${encodeURIComponent(resultId)}/enter-in-error`,
-        { reason },
-      ),
     requestMedicationSafetyAssessment: (id: string) => post<never>(
       `${base(context.organizationId)}/${encodeURIComponent(id)}/medication-safety-assessments`, {},
     ),
