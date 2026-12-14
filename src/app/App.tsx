@@ -85,7 +85,7 @@ const navigation = [
   { label: "Appointments", icon: CalendarDays },
   { label: "Doctor workspace", icon: Stethoscope },
   { label: "Hospital operations", icon: LayoutDashboard },
-  { label: "Clinical workspace", icon: Stethoscope },
+  { label: "Clinical workspace", icon: Stethoscope, permission: "CLINICAL.READ" },
   { label: "Nursing & care team", icon: HeartPulse },
   { label: "Patient safety", icon: ShieldAlert },
   { label: "Smart queue", icon: Activity },

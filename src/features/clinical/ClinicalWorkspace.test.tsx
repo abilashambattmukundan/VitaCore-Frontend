@@ -1,34 +1,27 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { AuthContext, type AuthContextValue } from "../auth/auth-context";
 import { ClinicalWorkspace } from "./ClinicalWorkspace";
 
+const auth: AuthContextValue = {
+  status: "authenticated", account: null, identity: null, selectedOrganization: null,
+  selectedBranch: null, error: null, isConfigured: true,
+  signIn: async () => {}, signOut: async () => {}, retryIdentity: async () => {},
+  selectOrganization: () => {}, selectBranch: () => {},
+};
+
 describe("ClinicalWorkspace", () => {
-  it("clearly identifies encounter information and edits as fictional local previews", () => {
-    render(<ClinicalWorkspace />);
-    expect(screen.getByText(/Fictional preview data/i)).toBeInTheDocument();
-    expect(screen.getByText(/not an electronic health record/i)).toBeInTheDocument();
+  it("requires an authorized organization and branch before exposing clinical data", () => {
+    render(<AuthContext.Provider value={auth}><ClinicalWorkspace /></AuthContext.Provider>);
+    expect(screen.getByText(/Select an authorized organization and branch/i)).toBeInTheDocument();
   });
 
-  it("keeps note and diagnosis edits in an unsigned local draft", () => {
-    render(<ClinicalWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: "Clinical notes" }));
-    fireEvent.change(screen.getByPlaceholderText("Enter clinician-assessed diagnosis"), { target: { value: "Sample diagnosis draft" } });
-    fireEvent.change(screen.getByPlaceholderText(/Document history, examination/i), { target: { value: "Sample note for test" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-    expect(screen.getByText(/saved locally/i)).toBeInTheDocument();
-    expect(screen.getByText(/not been signed or submitted/i)).toBeInTheDocument();
-  });
-
-  it("does not create an encounter without a visit reason", () => {
-    render(<ClinicalWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: /New encounter/i }));
-    expect(screen.getByRole("button", { name: "Create local draft" })).toBeDisabled();
-  });
-
-  it("labels a closed encounter as a local sample state", () => {
-    render(<ClinicalWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: "Close sample encounter" }));
-    expect(screen.getByText(/marked closed locally/i)).toBeInTheDocument();
-    expect(screen.getByText(/No clinical record was transmitted/i)).toBeInTheDocument();
+  it("denies clinical record access when the effective identity lacks clinical read permission", () => {
+    const value = { ...auth, selectedOrganization: {
+      organizationId: "org-1", name: "Clinic", slug: "clinic", membershipId: "member-1",
+      roleCode: "CLINIC_MEMBER", roleName: "Clinic member", permissions: [], branches: [{ branchId: "branch-1", name: "Main", code: "MAIN" }],
+    }, selectedBranch: { branchId: "branch-1", name: "Main", code: "MAIN" } };
+    render(<AuthContext.Provider value={value}><ClinicalWorkspace /></AuthContext.Provider>);
+    expect(screen.getByText(/does not have permission to read clinical records/i)).toBeInTheDocument();
   });
 });

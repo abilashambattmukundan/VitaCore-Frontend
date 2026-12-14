@@ -1,46 +1,214 @@
-import { useMemo, useState } from "react";
-import { Activity, AlertCircle, CalendarClock, Check, ChevronRight, ClipboardList, FileText, HeartPulse, Plus, Search, ShieldAlert, Stethoscope, X } from "lucide-react";
-import { clinicalEncounters, clinicalTemplates, type ClinicalEncounter, type EncounterStatus } from "./providers/clinical-provider";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, AlertCircle, Check, ClipboardList, FileText, HeartPulse, Plus, RefreshCw, ShieldAlert, Stethoscope } from "lucide-react";
+import { useAuth } from "../auth/auth-context";
+import { createPatientCareApi, type PatientSummary } from "../patients/providers/patient-care-api";
+import {
+  createClinicalApi, type ClinicalEncounter, type ClinicalObservation, type ClinicalNote,
+  type ClinicalDiagnosis, type ClinicalMedicationPlan,
+} from "./providers/clinical-api";
 
-type Tab = "Overview" | "Clinical notes" | "Treatment & follow-up";
+type Panel = "overview" | "notes" | "observations" | "diagnoses" | "medications";
+const dateLabel = (value: string) => new Date(value).toLocaleString();
+
 export function ClinicalWorkspace() {
-  const [records,setRecords] = useState<ClinicalEncounter[]>(clinicalEncounters);
-  const [selectedId,setSelectedId] = useState(clinicalEncounters[0].id);
-  const [query,setQuery] = useState("");
-  const [status,setStatus] = useState("All");
-  const [tab,setTab] = useState<Tab>("Overview");
-  const [showNew,setShowNew] = useState(false);
-  const [notice,setNotice] = useState("");
-  const [noteDraft,setNoteDraft] = useState("");
-  const [diagnosis,setDiagnosis] = useState("");
-  const [plan,setPlan] = useState("");
-  const [medication,setMedication] = useState("");
-  const [followUp,setFollowUp] = useState("");
-  const [newPatient,setNewPatient] = useState("VC-1001");
-  const [newReason,setNewReason] = useState("");
-  const [newTemplate,setNewTemplate] = useState(clinicalTemplates[0]);
-  const selected = records.find(item=>item.id===selectedId) ?? records[0];
-  const filtered = useMemo(()=>records.filter(item=>(item.patientName+" "+item.id+" "+item.clinician+" "+item.specialty).toLowerCase().includes(query.toLowerCase())&&(status==="All"||item.status===status)),[records,query,status]);
-  const selectRecord = (item:ClinicalEncounter) => { setSelectedId(item.id);setNoteDraft(item.note);setDiagnosis(item.diagnosis);setPlan(item.plan);setMedication(item.medication);setFollowUp(item.followUp);setTab("Overview");setNotice(""); };
-  const saveClinicalDraft = () => { if(!selected)return;setRecords(current=>current.map(item=>item.id===selected.id?{...item,note:noteDraft,diagnosis,plan,medication,followUp,status:"Draft" as EncounterStatus}:item));setNotice("Clinical workspace draft saved locally. It has not been signed or submitted."); };
-  const closeEncounter = () => { if(!selected)return;setRecords(current=>current.map(item=>item.id===selected.id?{...item,note:noteDraft,diagnosis,plan,medication,followUp,status:"Closed" as EncounterStatus}:item));setNotice("Sample encounter marked closed locally. No clinical record was transmitted."); };
-  const createEncounter = () => { if(!newReason.trim())return;const patientName=newPatient==="VC-1001"?"Alex Morgan":newPatient==="VC-1002"?"Sophie Morgan":newPatient==="VC-1003"?"Lucas Morgan":"Ella Morgan";const item:ClinicalEncounter={id:"ENC-"+Date.now().toString().slice(-5),patientId:newPatient,patientName,age:0,clinician:"Unassigned clinician",specialty:newTemplate.replace(" consultation","").replace(" assessment","").replace(" review",""),date:new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}),time:"Not scheduled",reason:newReason,status:"Draft",bloodPressure:"Not recorded",pulse:"Not recorded",temperature:"Not recorded",oxygen:"Not recorded",weight:"Not recorded",allergies:["Review required"],history:"Not reviewed",diagnosis:"Not assessed",note:"",plan:"",medication:"Not prescribed",followUp:"Not scheduled"};setRecords(current=>[item,...current]);setSelectedId(item.id);setNoteDraft("");setDiagnosis("");setPlan("");setMedication("");setFollowUp("");setShowNew(false);setTab("Overview");setNotice("New sample encounter created locally. Assign a clinician and verify patient context before use."); };
-  if(!selected)return <div className="clinical-workspace">No encounters available.</div>;
+  const auth = useAuth();
+  const organizationId = auth.selectedOrganization?.organizationId ?? "";
+  const branchId = auth.selectedBranch?.branchId ?? "";
+  const permissions = auth.selectedOrganization?.permissions ?? [];
+  const canRead = permissions.includes("CLINICAL.READ") || permissions.includes("CLINICAL.MANAGE");
+  const canManage = permissions.includes("CLINICAL.MANAGE");
+  const clinicalApi = useMemo(() => organizationId && branchId ? createClinicalApi({ organizationId, branchId }) : null,
+    [organizationId, branchId]);
+  const patientApi = useMemo(() => organizationId && branchId ? createPatientCareApi({ organizationId, branchId }) : null,
+    [organizationId, branchId]);
+
+  const [encounters, setEncounters] = useState<ClinicalEncounter[]>([]);
+  const [patients, setPatients] = useState<PatientSummary[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [panel, setPanel] = useState<Panel>("overview");
+  const [observations, setObservations] = useState<ClinicalObservation[]>([]);
+  const [notes, setNotes] = useState<ClinicalNote[]>([]);
+  const [diagnoses, setDiagnoses] = useState<ClinicalDiagnosis[]>([]);
+  const [medications, setMedications] = useState<ClinicalMedicationPlan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [patientId, setPatientId] = useState("");
+  const [encounterType, setEncounterType] = useState("OUTPATIENT");
+  const [reason, setReason] = useState("");
+  const [noteSubjective, setNoteSubjective] = useState("");
+  const [noteObjective, setNoteObjective] = useState("");
+  const [noteAssessment, setNoteAssessment] = useState("");
+  const [notePlan, setNotePlan] = useState("");
+  const [observationCode, setObservationCode] = useState("HEART_RATE");
+  const [observationDisplay, setObservationDisplay] = useState("Heart rate");
+  const [observationValue, setObservationValue] = useState("");
+  const [observationUnit, setObservationUnit] = useState("bpm");
+  const [diagnosisCode, setDiagnosisCode] = useState("");
+  const [diagnosisDisplay, setDiagnosisDisplay] = useState("");
+  const [medicationDisplay, setMedicationDisplay] = useState("");
+  const [medicationDose, setMedicationDose] = useState("");
+
+  const selected = encounters.find(item => item.id === selectedId) ?? null;
+  const patientNames = useMemo(() => new Map(patients.map(patient => [
+    patient.id, [patient.preferredName || patient.givenName, patient.familyName].join(" "),
+  ])), [patients]);
+
+  const loadAll = useCallback(async () => {
+    if (!clinicalApi || !patientApi || !canRead) { setLoading(false); return; }
+    setLoading(true); setError("");
+    try {
+      const [encounterRows, patientRows] = await Promise.all([
+        clinicalApi.listEncounters(), patientApi.listPatients(),
+      ]);
+      setEncounters(encounterRows);
+      setPatients(patientRows);
+      setSelectedId(current => encounterRows.some(item => item.id === current) ? current : encounterRows[0]?.id ?? "");
+      setPatientId(current => patientRows.some(item => item.id === current) ? current : patientRows[0]?.id ?? "");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to load clinical records.");
+    } finally { setLoading(false); }
+  }, [clinicalApi, patientApi, canRead]);
+
+  useEffect(() => { void loadAll(); }, [loadAll]);
+
+  const loadSelected = useCallback(async (id: string) => {
+    if (!clinicalApi || !id) {
+      setObservations([]); setNotes([]); setDiagnoses([]); setMedications([]); return;
+    }
+    try {
+      const [vitals, noteRows, diagnosisRows, medicationRows] = await Promise.all([
+        clinicalApi.listObservations(id), clinicalApi.listNotes(id),
+        clinicalApi.listDiagnoses(id), clinicalApi.listMedicationPlans(id),
+      ]);
+      setObservations(vitals); setNotes(noteRows); setDiagnoses(diagnosisRows); setMedications(medicationRows);
+      const draft = noteRows.find(note => note.statusCode === "DRAFT");
+      setNoteSubjective(draft?.subjective ?? ""); setNoteObjective(draft?.objective ?? "");
+      setNoteAssessment(draft?.assessment ?? ""); setNotePlan(draft?.plan ?? "");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load encounter details."); }
+  }, [clinicalApi]);
+
+  useEffect(() => { if (selectedId) void loadSelected(selectedId); }, [selectedId, loadSelected]);
+
+  async function perform(action: () => Promise<unknown>, message: string) {
+    setBusy(true); setError(""); setNotice("");
+    try { await action(); setNotice(message); await loadAll(); if (selectedId) await loadSelected(selectedId); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "The clinical action could not be completed."); }
+    finally { setBusy(false); }
+  }
+
+  if (!organizationId || !branchId) return <div className="clinical-workspace"><div className="clinical-safety"><ShieldAlert size={16}/> Select an authorized organization and branch to access clinical records.</div></div>;
+  if (!canRead) return <div className="clinical-workspace"><div className="clinical-safety"><ShieldAlert size={16}/> Your account does not have permission to read clinical records.</div></div>;
+
   return <div className="clinical-workspace">
-    <section className="clinical-hero"><div><span className="clinical-eyebrow"><span/> CLINICAL CARE · WORKSPACE</span><h1>Every encounter,<br/><em>connected to care.</em></h1><p>Review patient context, capture consultation details and coordinate follow-up in one focused workspace.</p></div><div className="clinical-hero-side"><div><HeartPulse size={19}/><b>{records.length} encounters</b><small>Across sample patient profiles</small></div><button onClick={()=>setShowNew(true)}><Plus size={15}/> New encounter</button></div></section>
-    <div className="clinical-safety"><ShieldAlert size={16}/><span><b>Fictional preview data.</b> This workspace is not an electronic health record. Notes, diagnoses and medication fields are local drafts only and are not signed, transmitted or clinically validated.</span></div>
+    <section className="clinical-hero">
+      <div><span className="clinical-eyebrow"><span/> CLINICAL CARE · CONNECTED WORKSPACE</span>
+        <h1>Every encounter,<br/><em>connected to care.</em></h1>
+        <p>Authenticated encounter records, observations and clinician-authored documentation for the selected hospital branch.</p>
+      </div>
+      <div className="clinical-hero-side"><div><HeartPulse size={19}/><b>{encounters.length} encounters</b><small>Organization and branch scoped</small></div>
+
+      </div>
+    </section>
+    <div className="clinical-safety"><ShieldAlert size={16}/><span><b>Clinical governance required.</b> Entries are attributable and audited. Signed notes are immutable. Medication entries are draft clinical plans only—not prescriptions, dispensing requests or patient instructions. Validate coding, clinical workflows, retention and local governance before live care.</span></div>
+    {error && <div className="clinical-notice clinical-error" role="alert"><AlertCircle size={15}/>{error}</div>}
+    {notice && <div className="clinical-notice"><Check size={15}/>{notice}</div>}
+    <div className="clinical-create-grid">
+      <label>Patient<select value={patientId} onChange={event => setPatientId(event.target.value)} disabled={!canManage || busy}>
+        <option value="">Select patient</option>{patients.map(patient => <option key={patient.id} value={patient.id}>{patientNames.get(patient.id)} · {patient.medicalRecordNumber}</option>)}
+      </select></label>
+      <label>Encounter type<select value={encounterType} onChange={event => setEncounterType(event.target.value)} disabled={!canManage || busy}>
+        <option value="OUTPATIENT">Outpatient</option><option value="INPATIENT">Inpatient</option><option value="EMERGENCY">Emergency</option><option value="FOLLOW_UP">Follow-up</option>
+      </select></label>
+      <label>Reason for visit<input value={reason} onChange={event => setReason(event.target.value)} placeholder="Enter visit reason" disabled={!canManage || busy}/></label>
+      <button disabled={!canManage || busy || !patientId || !reason.trim()} onClick={() => void perform(async () => {
+        await clinicalApi!.createEncounter({ patientId, encounterNumber: "ENC-" + crypto.randomUUID().slice(0, 8).toUpperCase(), encounterType, reason: reason.trim() }); setReason("");
+      }, "Encounter created.")}><Plus size={14}/> New encounter</button>
+    </div>
     <div className="clinical-layout">
-      <aside className="clinical-list-panel"><div className="clinical-list-head"><div><span className="clinical-kicker">CARE ACTIVITY</span><h2>Encounters</h2></div><span>{filtered.length} shown</span></div><label className="clinical-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search patient or clinician"/></label><select className="clinical-filter" value={status} onChange={e=>setStatus(e.target.value)}><option>All</option><option>In progress</option><option>Draft</option><option>Closed</option></select><div className="clinical-encounter-list">{filtered.map(item=><button key={item.id} onClick={()=>selectRecord(item)} className={selected.id===item.id?"clinical-encounter selected":"clinical-encounter"}><div className="clinical-encounter-top"><b>{item.patientName}</b><span className={"encounter-status "+item.status.toLowerCase().replace(" ","-")}>{item.status}</span></div><small>{item.id} · {item.patientId}</small><strong>{item.reason}</strong><small>{item.specialty} · {item.date}</small><span className="clinical-doctor">{item.clinician}<ChevronRight size={13}/></span></button>)}{filtered.length===0&&<div className="clinical-empty">No encounters match these filters.</div>}</div></aside>
-      <main className="clinical-detail"><div className="clinical-patient-head"><div className="clinical-patient-avatar">{selected.patientName.split(" ").map(part=>part[0]).slice(0,2).join("")}</div><div className="clinical-patient-copy"><span className="clinical-kicker">PATIENT · {selected.patientId}</span><h2>{selected.patientName}</h2><p>{selected.age?selected.age+" years · ":"Age not supplied · "}{selected.specialty} <i/> {selected.date} at {selected.time}</p></div><span className={"encounter-status large "+selected.status.toLowerCase().replace(" ","-")}>{selected.status}</span></div>
-        <div className="clinical-context-grid"><div><span>Clinician</span><b>{selected.clinician}</b></div><div><span>Visit reason</span><b>{selected.reason}</b></div><div><span>Patient ID</span><b>{selected.patientId}</b></div></div>
-        <nav className="clinical-tabs">{(["Overview","Clinical notes","Treatment & follow-up"] as Tab[]).map(item=><button key={item} onClick={()=>setTab(item)} className={tab===item?"active":""}>{item}</button>)}</nav>
-        {notice&&<div className="clinical-notice"><Check size={15}/>{notice}<button onClick={()=>setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
-        {tab==="Overview"&&<><section className="clinical-section"><div className="clinical-section-title"><div><span className="clinical-kicker">OBSERVATIONS</span><h3>Vitals & measurements</h3></div><span className="clinical-muted">Sample values · {selected.date}</span></div><div className="vitals-grid">{[["Blood pressure",selected.bloodPressure,"mmHg"],["Pulse",selected.pulse,""],["Temperature",selected.temperature,""],["Oxygen saturation",selected.oxygen,""],["Weight",selected.weight,""]].map(([label,value,unit])=><div className="vital-tile" key={label}><Activity size={15}/><span>{label}</span><b>{value}</b><small>{unit||"Observation"}</small></div>)}</div></section><div className="clinical-two-col"><section className="clinical-info-card"><h3><AlertCircle size={15}/> Allergies & alerts</h3>{selected.allergies.map(item=><p key={item}>{item}</p>)}</section><section className="clinical-info-card"><h3><ClipboardList size={15}/> Relevant history</h3><p>{selected.history}</p></section></div><section className="clinical-section clinical-editor"><div className="clinical-section-title"><div><span className="clinical-kicker">CLINICAL DOCUMENTATION</span><h3>Consultation note</h3></div><button className="clinical-text-button" onClick={()=>setTab("Clinical notes")}>Edit note <ChevronRight size={14}/></button></div><p>{selected.note||"No consultation note has been entered."}</p></section></>}
-        {tab==="Clinical notes"&&<section className="clinical-section clinical-form"><div className="clinical-section-title"><div><span className="clinical-kicker">ENCOUNTER DOCUMENTATION</span><h3>Clinical note & assessment</h3></div><FileText size={18}/></div><label>Working diagnosis<input value={diagnosis} onChange={e=>setDiagnosis(e.target.value)} placeholder="Enter clinician-assessed diagnosis"/></label><label>Consultation note<textarea rows={6} value={noteDraft} onChange={e=>setNoteDraft(e.target.value)} placeholder="Document history, examination and assessment..."/></label><p className="clinical-form-hint">Draft documentation only. Diagnosis and note require review and authentication by an appropriately authorised clinician.</p></section>}
-        {tab==="Treatment & follow-up"&&<section className="clinical-section clinical-form"><div className="clinical-section-title"><div><span className="clinical-kicker">CARE PLAN</span><h3>Treatment & follow-up</h3></div><CalendarClock size={18}/></div><label>Plan / instructions<textarea rows={4} value={plan} onChange={e=>setPlan(e.target.value)} placeholder="Enter clinician-approved care plan..."/></label><label>Medication record preview<input value={medication} onChange={e=>setMedication(e.target.value)} placeholder="Medication details (not a prescription)"/></label><label>Follow-up date or instruction<input value={followUp} onChange={e=>setFollowUp(e.target.value)} placeholder="e.g. 21 Dec 2026"/></label><p className="clinical-form-hint">This is not a prescribing tool. No medication order, pharmacy request or patient instruction will be generated.</p></section>}
-        <div className="clinical-actions"><span><Stethoscope size={14}/> Local workspace only · Not connected to an EHR</span><div><button className="clinical-save" onClick={saveClinicalDraft}>Save draft</button><button className="clinical-close" onClick={closeEncounter}>Close sample encounter</button></div></div>
+      <aside className="clinical-list-panel">
+        <div className="clinical-list-head"><div><span className="clinical-kicker">CARE ACTIVITY</span><h2>Encounters</h2></div><button className="clinical-refresh" onClick={() => void loadAll()} disabled={loading}><RefreshCw size={14}/></button></div>
+        {loading ? <div className="clinical-empty">Loading clinical records…</div> : <div className="clinical-encounter-list">
+          {encounters.map(item => <button key={item.id} onClick={() => setSelectedId(item.id)} className={selectedId === item.id ? "clinical-encounter selected" : "clinical-encounter"}>
+            <div className="clinical-encounter-top"><b>{patientNames.get(item.patientId) ?? "Patient record"}</b><span className={"encounter-status " + item.statusCode.toLowerCase().replace("_", "-")}>{item.statusCode.replace("_", " ")}</span></div>
+            <small>{item.encounterNumber} · {item.encounterType}</small><strong>{item.reason}</strong><small>{dateLabel(item.occurredAtUtc)}</small>
+          </button>)}
+          {!encounters.length && <div className="clinical-empty">No clinical encounters exist for this branch.</div>}
+        </div>}
+      </aside>
+      <main className="clinical-detail">
+        {!selected ? <div className="clinical-empty"><Stethoscope size={22}/> Select an encounter or create one to begin.</div> : <>
+          <div className="clinical-patient-head"><div className="clinical-patient-avatar">{(patientNames.get(selected.patientId) ?? "P").split(" ").map(part => part[0]).slice(0, 2).join("")}</div>
+            <div className="clinical-patient-copy"><span className="clinical-kicker">PATIENT · {selected.patientId}</span><h2>{patientNames.get(selected.patientId) ?? "Patient"}</h2>
+              <p>{selected.encounterNumber} · {selected.encounterType} · {dateLabel(selected.occurredAtUtc)}</p></div>
+            <span className={"encounter-status large " + selected.statusCode.toLowerCase().replace("_", "-")}>{selected.statusCode.replace("_", " ")}</span>
+          </div>
+          <div className="clinical-context-grid"><div><span>Reason</span><b>{selected.reason}</b></div><div><span>Encounter</span><b>{selected.encounterNumber}</b></div><div><span>Branch</span><b>{auth.selectedBranch?.name}</b></div></div>
+          <nav className="clinical-tabs">{(["overview","notes","observations","diagnoses","medications"] as Panel[]).map(item =>
+            <button key={item} className={panel === item ? "active" : ""} onClick={() => setPanel(item)}>{item === "overview" ? "Overview" : item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
+          {panel === "overview" && <section className="clinical-section"><div className="clinical-section-title"><div><span className="clinical-kicker">LONGITUDINAL ENCOUNTER</span><h3>Clinical record summary</h3></div></div>
+            <div className="clinical-summary-grid"><div><Activity size={16}/><b>{observations.length}</b><span>Observations</span></div><div><FileText size={16}/><b>{notes.length}</b><span>Clinical notes</span></div><div><ClipboardList size={16}/><b>{diagnoses.length}</b><span>Diagnoses</span></div><div><HeartPulse size={16}/><b>{medications.length}</b><span>Medication plans</span></div></div>
+            <p className="clinical-form-hint">All clinical entries are linked to this encounter. Corrections should be made through a governed amendment workflow; hard deletion is not exposed.</p>
+          </section>}
+          {panel === "observations" && <section className="clinical-section clinical-form">
+            <div className="clinical-section-title"><div><span className="clinical-kicker">OBSERVATIONS</span><h3>Vitals & measurements</h3></div></div>
+            {canManage && selected.statusCode === "IN_PROGRESS" && <div className="clinical-create-grid">
+              <label>Code<input value={observationCode} onChange={event => setObservationCode(event.target.value)}/></label>
+              <label>Display<input value={observationDisplay} onChange={event => setObservationDisplay(event.target.value)}/></label>
+              <label>Numeric value<input type="number" value={observationValue} onChange={event => setObservationValue(event.target.value)}/></label>
+              <label>Unit<input value={observationUnit} onChange={event => setObservationUnit(event.target.value)}/></label>
+              <button disabled={busy || !observationCode.trim() || !observationDisplay.trim() || observationValue === ""} onClick={() => void perform(async () => {
+                await clinicalApi!.addObservation(selected.id, { code: observationCode, display: observationDisplay, numericValue: Number(observationValue), textValue: null, unit: observationUnit || null }); setObservationValue("");
+              }, "Observation recorded.")}><Plus size={14}/> Record observation</button>
+            </div>}
+            <div className="clinical-record-list">{observations.map(item => <article key={item.id}><b>{item.display}</b><strong>{item.numericValue ?? item.textValue} {item.unit}</strong><small>{item.code} · {dateLabel(item.effectiveAtUtc)} · recorded by {item.recordedByIdentityId}</small></article>)}{!observations.length && <p className="clinical-empty">No observations recorded.</p>}</div>
+          </section>}
+          {panel === "notes" && <section className="clinical-section clinical-form">
+            <div className="clinical-section-title"><div><span className="clinical-kicker">DOCUMENTATION</span><h3>Clinical note</h3></div></div>
+            {canManage && selected.statusCode === "IN_PROGRESS" && <><label>Subjective<textarea rows={3} value={noteSubjective} onChange={event => setNoteSubjective(event.target.value)}/></label>
+              <label>Objective<textarea rows={3} value={noteObjective} onChange={event => setNoteObjective(event.target.value)}/></label>
+              <label>Assessment<textarea rows={3} value={noteAssessment} onChange={event => setNoteAssessment(event.target.value)}/></label>
+              <label>Plan<textarea rows={3} value={notePlan} onChange={event => setNotePlan(event.target.value)}/></label>
+              <button disabled={busy || ![noteSubjective,noteObjective,noteAssessment,notePlan].some(value => value.trim())} onClick={() => void perform(async () => {
+                await clinicalApi!.addNote(selected.id, { noteType: "CONSULTATION", subjective: noteSubjective || null, objective: noteObjective || null, assessment: noteAssessment || null, plan: notePlan || null });
+              }, "Clinical note draft saved.")}><Plus size={14}/> Save note draft</button></>}
+            <div className="clinical-record-list">{notes.map(note => <article key={note.id}><div className="clinical-encounter-top"><b>{note.noteType}</b><span className={"encounter-status " + note.statusCode.toLowerCase()}>{note.statusCode}</span></div>
+              {note.subjective && <p><b>Subjective:</b> {note.subjective}</p>}{note.objective && <p><b>Objective:</b> {note.objective}</p>}
+              {note.assessment && <p><b>Assessment:</b> {note.assessment}</p>}{note.plan && <p><b>Plan:</b> {note.plan}</p>}
+              <small>Authored by {note.authoredByIdentityId}{note.signedAtUtc ? " · Signed " + dateLabel(note.signedAtUtc) : ""}</small>
+              {canManage && note.statusCode === "DRAFT" && <button disabled={busy || selected.statusCode !== "IN_PROGRESS"} onClick={() => void perform(() => clinicalApi!.signNote(selected.id, note.id), "Clinical note signed.")}>Sign note</button>}
+            </article>)}{!notes.length && <p className="clinical-empty">No notes recorded.</p>}</div>
+          </section>}
+          {panel === "diagnoses" && <section className="clinical-section clinical-form">
+            <div className="clinical-section-title"><div><span className="clinical-kicker">CLINICAL ASSESSMENT</span><h3>Diagnoses</h3></div></div>
+            {canManage && selected.statusCode === "IN_PROGRESS" && <div className="clinical-create-grid">
+              <label>Code system<input value="ICD-10" readOnly/></label><label>Diagnosis code<input value={diagnosisCode} onChange={event => setDiagnosisCode(event.target.value)}/></label>
+              <label>Display<input value={diagnosisDisplay} onChange={event => setDiagnosisDisplay(event.target.value)}/></label>
+              <button disabled={busy || !diagnosisCode.trim() || !diagnosisDisplay.trim()} onClick={() => void perform(async () => {
+                await clinicalApi!.addDiagnosis(selected.id, { codingSystem: "ICD-10", code: diagnosisCode, display: diagnosisDisplay, categoryCode: "WORKING", isPrimary: diagnoses.length === 0 }); setDiagnosisCode(""); setDiagnosisDisplay("");
+              }, "Diagnosis recorded.")}><Plus size={14}/> Add diagnosis</button>
+            </div>}
+            <div className="clinical-record-list">{diagnoses.map(item => <article key={item.id}><b>{item.display}</b><strong>{item.code} · {item.codingSystem}</strong><small>{item.categoryCode}{item.isPrimary ? " · Primary" : ""} · recorded by {item.recordedByIdentityId}</small></article>)}{!diagnoses.length && <p className="clinical-empty">No diagnoses recorded.</p>}</div>
+          </section>}
+          {panel === "medications" && <section className="clinical-section clinical-form">
+            <div className="clinical-section-title"><div><span className="clinical-kicker">MEDICATION RECONCILIATION</span><h3>Draft medication plans</h3></div></div>
+            <p className="clinical-form-hint">Draft only. No drug catalog validation, allergy checking, prescribing, dispensing or pharmacy transmission is performed by this milestone.</p>
+            {canManage && selected.statusCode === "IN_PROGRESS" && <div className="clinical-create-grid">
+              <label>Medication display<input value={medicationDisplay} onChange={event => setMedicationDisplay(event.target.value)}/></label>
+              <label>Dose<input value={medicationDose} onChange={event => setMedicationDose(event.target.value)}/></label>
+              <button disabled={busy || !medicationDisplay.trim()} onClick={() => void perform(async () => {
+                await clinicalApi!.addMedicationPlan(selected.id, { medicationDisplay, medicationCode: null, dose: medicationDose || null, route: null, frequency: null, duration: null, quantity: null, instructions: null }); setMedicationDisplay(""); setMedicationDose("");
+              }, "Draft medication plan saved.")}><Plus size={14}/> Save draft plan</button>
+            </div>}
+            <div className="clinical-record-list">{medications.map(item => <article key={item.id}><div className="clinical-encounter-top"><b>{item.medicationDisplay}</b><span className="encounter-status draft">DRAFT ONLY</span></div><strong>{item.dose ?? "Dose not specified"}</strong><small>Authored by {item.authoredByIdentityId}</small></article>)}{!medications.length && <p className="clinical-empty">No medication plans recorded.</p>}</div>
+          </section>}
+          <div className="clinical-actions"><span><Stethoscope size={14}/> Authenticated API · branch-scoped · audit logged</span><div>
+            {canManage && selected.statusCode === "IN_PROGRESS" && <><button className="clinical-save" disabled={busy} onClick={() => void perform(() => clinicalApi!.cancelEncounter(selected.id), "Encounter cancelled.")}>Cancel encounter</button>
+              <button className="clinical-close" disabled={busy || !notes.some(note => note.statusCode === "SIGNED")} onClick={() => void perform(() => clinicalApi!.completeEncounter(selected.id), "Encounter completed.")}>Complete encounter</button></>}
+          </div></div>
+        </>}
       </main>
     </div>
-    {showNew&&<div className="clinical-modal-backdrop" role="presentation"><section className="clinical-modal" role="dialog" aria-modal="true" aria-labelledby="new-encounter-title"><div className="clinical-modal-head"><div><span className="clinical-kicker">CARE WORKFLOW</span><h2 id="new-encounter-title">Create encounter</h2><p>Creates a fictional local draft only.</p></div><button onClick={()=>setShowNew(false)} aria-label="Close"><X size={17}/></button></div><label>Patient<select value={newPatient} onChange={e=>setNewPatient(e.target.value)}><option value="VC-1001">Alex Morgan · VC-1001</option><option value="VC-1002">Sophie Morgan · VC-1002</option><option value="VC-1003">Lucas Morgan · VC-1003</option><option value="VC-1004">Ella Morgan · VC-1004</option></select></label><label>Encounter template<select value={newTemplate} onChange={e=>setNewTemplate(e.target.value)}>{clinicalTemplates.map(item=><option key={item}>{item}</option>)}</select></label><label>Reason for visit<input value={newReason} onChange={e=>setNewReason(e.target.value)} placeholder="Enter reason for visit"/></label><div className="clinical-modal-actions"><button onClick={()=>setShowNew(false)}>Cancel</button><button disabled={!newReason.trim()} onClick={createEncounter}>Create local draft</button></div></section></div>}
   </div>;
 }
