@@ -9,6 +9,7 @@ import {
 import { createClinicalOrdersApi, type ClinicalOrder, type ClinicalOrderCategory } from "./providers/clinical-orders-api";
 import { PatientMedicationSafetyPanel } from "./PatientMedicationSafetyPanel";
 import { ClinicalDepartmentWorkspace } from "./ClinicalDepartmentWorkspace";
+import { ClinicalOrderResultsPanel } from "./ClinicalOrderResultsPanel";
 
 type Panel = "overview" | "notes" | "observations" | "diagnoses" | "orders" | "medications" | "safety" | "departments";
 const dateLabel = (value: string) => new Date(value).toLocaleString();
@@ -269,9 +270,10 @@ export function ClinicalWorkspace() {
                 {canOrderSubmit && order.statusCode === "DRAFT" && order.categoryCode === "MEDICATION" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.requestMedicationSafetyAssessment(order.id), "Medication safety assessment requested.")}>Request safety review</button>}
                 {canOrderAccept && order.statusCode === "SUBMITTED" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.accept(order.id), "Department accepted the order.")}>Accept</button>}
                 {canOrderExecute && order.statusCode === "ACCEPTED" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.start(order.id), "Order execution started.")}>Start</button>}
-                {canOrderExecute && order.statusCode === "IN_PROGRESS" && <><input aria-label="Result reference" value={orderResultReference} onChange={event => setOrderResultReference(event.target.value)} placeholder={order.categoryCode === "LABORATORY" || order.categoryCode === "IMAGING" ? "Required result reference" : "Optional result reference"}/><button disabled={busy || ((order.categoryCode === "LABORATORY" || order.categoryCode === "IMAGING") && !orderResultReference.trim())} onClick={() => void perform(async () => { await ordersApi!.complete(order.id, orderResultReference.trim() || null); setOrderResultReference(""); }, "Order completed.")}>Complete</button></>}
+                {canOrderExecute && order.statusCode === "IN_PROGRESS" && !["LABORATORY","IMAGING"].includes(order.categoryCode) && <><input aria-label="Optional result reference" value={orderResultReference} onChange={event => setOrderResultReference(event.target.value)} placeholder="Optional result reference"/><button disabled={busy} onClick={() => void perform(async () => { await ordersApi!.complete(order.id, orderResultReference.trim() || null); setOrderResultReference(""); }, "Order completed.")}>Complete</button></>}
                 {canOrderCancel && !["COMPLETED","CANCELLED","REJECTED"].includes(order.statusCode) && <button disabled={busy || !orderReason.trim()} onClick={() => void perform(() => ordersApi!.cancel(order.id, orderReason.trim()), "Order cancelled.")}>Cancel</button>}
               </div>
+              {canOrderRead && ["LABORATORY","IMAGING"].includes(order.categoryCode) && (order.statusCode === "IN_PROGRESS" || order.statusCode === "COMPLETED") && <ClinicalOrderResultsPanel organizationId={organizationId} branchId={branchId} order={order} canRead={canOrderRead} canExecute={canOrderExecute} onUpdated={() => void loadAll()}/>}
             </article>)}{!orders.length && <p className="clinical-empty">No clinical orders are linked to this encounter.</p>}</div>
             {canOrderCancel && <label>Cancellation reason<input value={orderReason} onChange={event => setOrderReason(event.target.value)} placeholder="Required before cancelling an order"/></label>}
           </section>}
