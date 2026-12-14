@@ -29,8 +29,6 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
   const [amendSummary, setAmendSummary] = useState("");
   const [amendmentReason, setAmendmentReason] = useState("");
   const [entryInErrorReason, setEntryInErrorReason] = useState("");
-  const [errorTarget, setErrorTarget] = useState<ClinicalOrderResult | null>(null);
-  const [errorReason, setErrorReason] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -59,7 +57,7 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
 
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true); setError(""); setNotice("");
-    try { await action(); setNotice(message); setAmendTarget(null); setErrorTarget(null); await load(); onUpdated(); }
+    try { await action(); setNotice(message); setAmendTarget(null); await load(); onUpdated(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "The result action failed."); }
     finally { setBusy(false); }
   }
@@ -91,16 +89,6 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
           </div>
         </>
       )}
-      {canExecute && result.id === currentResult?.id && result.statusCode !== "ENTERED_IN_ERROR" &&
-        order.statusCode !== "CANCELLED" && order.statusCode !== "REJECTED" &&
-        <button disabled={busy} onClick={() => { setAmendTarget(null); setErrorTarget(result); setErrorReason(""); }}>Enter in error</button>}
-      {errorTarget?.id === result.id && <div className="clinical-create-grid">
-        <label>Reason for entering in error<input value={errorReason} onChange={e => setErrorReason(e.target.value)} placeholder="Required reason"/></label>
-        <button disabled={busy || !errorReason.trim()} onClick={() => void run(
-          () => api.markResultEnteredInError(order.id, result.id, errorReason.trim()),
-          "Result entered in error. A completed order was reopened when required.",
-        )}>Confirm entry in error</button>
-      </div>}
       {amendTarget?.id === result.id && <div className="clinical-create-grid">
         <label>Corrected value<input value={amendValue} onChange={e => setAmendValue(e.target.value)} placeholder="Updated result value"/></label>
         <label>Corrected summary<input value={amendSummary} onChange={e => setAmendSummary(e.target.value)} placeholder="Updated interpretation or report summary"/></label>
