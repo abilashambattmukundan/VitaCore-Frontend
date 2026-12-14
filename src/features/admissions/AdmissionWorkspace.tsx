@@ -91,7 +91,7 @@ export function AdmissionWorkspace() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [api, patientApi, canReadBeds, canReadAdmissions, canManageAdmissions, canReadPatientDetails]);
+  }, [api, patientApi, canReadBeds, canReadAdmissions, canReadPatientDetails]);
 
   useEffect(() => {
     const controller = new AbortController();
