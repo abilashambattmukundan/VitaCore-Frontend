@@ -1,49 +1,260 @@
-import {useMemo,useState} from "react";
-import {Activity,Check,ChevronRight,Clock3,Pause,Play,Plus,Radio,Search,ShieldAlert,Ticket,UserCheck,Volume2,X} from "lucide-react";
-import {initialQueue,queueDepartments,type QueueEntry,type QueuePriority,type QueueStatus} from "./providers/queue-provider";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, Check, ChevronRight, Clock3, Pause, Play, Plus, Radio, RefreshCw, Search, ShieldAlert, Ticket, UserCheck, Volume2, X } from "lucide-react";
+import { useAuth } from "../auth/auth-context";
+import { createPatientCareApi, type PatientSummary } from "../patients/providers/patient-care-api";
+import {
+  createQueueApi, type QueueDepartment, type QueueEntry, type QueueEvent,
+  type QueuePriority, type QueueStatus, type QueueVisitType,
+} from "./providers/queue-provider";
 
-const statuses:QueueStatus[]=["Checked in","Waiting","Called","In consultation","Paused","Completed","Cancelled"];
-const nextStatus:Partial<Record<QueueStatus,QueueStatus>>={"Checked in":"Waiting","Waiting":"Called","Called":"In consultation","In consultation":"Completed","Paused":"Waiting"};
-const statusClass=(s:QueueStatus)=>s.toLowerCase().replaceAll(" ","-");
-const clinicianForDepartment=(department:string)=>department==="Dental"?"Dr. Aaron Thomas":department==="Paediatrics"?"Dr. Leena Varghese":department==="Dermatology"?"Dr. Isha Menon":"Dr. Maya Nair";
-export function SmartQueueWorkspace(){
- const [items,setItems]=useState(initialQueue);
- const [query,setQuery]=useState("");
- const [department,setDepartment]=useState("All departments");
- const [status,setStatus]=useState("All statuses");
- const [priority,setPriority]=useState("All priorities");
- const [selected,setSelected]=useState<string|null>(initialQueue[0].id);
- const [showCheckin,setShowCheckin]=useState(false);
- const [name,setName]=useState("");
- const [patientId,setPatientId]=useState("");
- const [dept,setDept]=useState("General Medicine");
- const [clinician,setClinician]=useState("Dr. Maya Nair");
- const [visitType,setVisitType]=useState("Consultation");
- const [urgency,setUrgency]=useState<QueuePriority>("Routine");
- const [toast,setToast]=useState("");
- const [showBoard,setShowBoard]=useState(false);
- const [callHistory,setCallHistory]=useState<string[]>(["GM-042 · Alex Morgan","CD-018 · Sophie Morgan"]);
- const filtered=useMemo(()=>items.filter(x=>(department==="All departments"||x.department===department)&&(status==="All statuses"||x.status===status)&&(priority==="All priorities"||x.priority===priority)&&[x.patient,x.patientId,x.token,x.id,x.clinician].some(v=>v.toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>{const rank=(p:QueuePriority)=>p==="Urgent"?0:p==="Priority"?1:2;return rank(a.priority)-rank(b.priority)||a.arrival.localeCompare(b.arrival)}),[items,department,status,priority,query]);
- const active=items.find(x=>x.id===selected);
- const waiting=items.filter(x=>["Checked in","Waiting","Called","Paused"].includes(x.status)).length;
- const avg=Math.round(items.filter(x=>x.status==="Waiting"||x.status==="Called").reduce((s,x)=>s+x.waitMinutes,0)/Math.max(1,items.filter(x=>x.status==="Waiting"||x.status==="Called").length));
- const update=(id:string,patch:Partial<QueueEntry>)=>setItems(old=>old.map(x=>x.id===id?{...x,...patch}:x));
- const transition=(entry:QueueEntry)=>{const target=nextStatus[entry.status];if(!target)return;update(entry.id,{status:target});if(target==="Called")setCallHistory(old=>[entry.token+" · "+entry.patient,...old].slice(0,8));setToast(entry.token+" moved to "+target+". This is a local workflow preview.");};
- const callNext=()=>{const next=items.filter(x=>x.status==="Waiting"||x.status==="Checked in").sort((a,b)=>(a.priority==="Urgent"?0:a.priority==="Priority"?1:2)-(b.priority==="Urgent"?0:b.priority==="Priority"?1:2)||a.arrival.localeCompare(b.arrival))[0];if(!next){setToast("No waiting patients are available to call.");return;}update(next.id,{status:"Called"});setSelected(next.id);setCallHistory(old=>[next.token+" · "+next.patient,...old].slice(0,8));setToast("Called "+next.token+". No public display or notification was sent.");};
- const checkIn=()=>{if(!name.trim()||!patientId.trim())return;const id="Q-"+(1209+items.length);const token=dept.slice(0,2).toUpperCase()+"-"+String(items.length+1).padStart(3,"0");const entry:QueueEntry={id,token,patient:name.trim(),patientId:patientId.trim(),department:dept,clinician,visitType,arrival:new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),waitMinutes:0,priority:urgency,status:"Checked in",notes:"Added locally during this preview"};setItems(old=>[entry,...old]);setSelected(id);setShowCheckin(false);setName("");setPatientId("");setToast("Patient checked in with token "+token+". No appointment or registration system was updated.");};
- return <div className="queue-workspace">
-  <header className="queue-hero"><div><span className="queue-eyebrow"><i/> PATIENT FLOW CONTROL</span><h1>Every patient, <em>in motion.</em></h1><p>Coordinate check-in, prioritisation, calling and department handoffs from one queue view.</p><div className="queue-hero-actions"><button className="queue-primary" onClick={()=>setShowCheckin(true)}><Plus size={15}/> Check in patient</button><button className="queue-secondary" onClick={callNext}><Volume2 size={15}/> Call next patient</button></div></div><div className="queue-hero-side"><div className="queue-live-orbit"><Activity size={34}/><span>FLOW</span></div><b>Queue control centre</b><small>Local workflow simulation</small></div></header>
-  <div className="queue-caution"><ShieldAlert size={16}/><span>Fictional patient queue only. Calling, notifications, token displays and department handoffs are not connected to hospital systems.</span></div>
-  <section className="queue-kpis"><article><span>Patients in flow</span><b>{waiting.toString().padStart(2,"0")}</b><small>Checked in through paused</small></article><article><span>Waiting / called</span><b>{items.filter(x=>x.status==="Waiting"||x.status==="Called").length.toString().padStart(2,"0")}</b><small>Across all departments</small></article><article><span>Average wait estimate</span><b>{avg} <small>min</small></b><small>From fictional queue values</small></article><article><span>Completed visits</span><b>{items.filter(x=>x.status==="Completed").length.toString().padStart(2,"0")}</b><small>Local status transitions</small></article></section>
-  <div className="queue-toolbar"><div className="queue-tabs"><button className={!showBoard?"active":""} onClick={()=>setShowBoard(false)}>Queue register</button><button className={showBoard?"active":""} onClick={()=>setShowBoard(true)}>Department board</button></div><span className="queue-updated"><Radio size={13}/> Preview data · local only</span></div>
-  {!showBoard?<div className="queue-columns"><section className="queue-panel"><div className="queue-panel-head"><div><span className="queue-kicker">LIVE WORKLIST</span><h2>Patient queue</h2><p>Prioritised by urgency and arrival time.</p></div><span className="queue-result-count">{filtered.length} entries</span></div>
-   <div className="queue-filters"><label><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search patient or token"/></label><select value={department} onChange={e=>setDepartment(e.target.value)}>{queueDepartments.map(d=><option key={d}>{d}</option>)}</select><select value={status} onChange={e=>setStatus(e.target.value)}><option>All statuses</option>{statuses.map(s=><option key={s}>{s}</option>)}</select><select value={priority} onChange={e=>setPriority(e.target.value)}><option>All priorities</option>{["Routine","Priority","Urgent"].map(p=><option key={p}>{p}</option>)}</select></div>
-   <div className="queue-table-wrap"><table className="queue-table"><thead><tr><th>Token / patient</th><th>Department</th><th>Wait</th><th>Priority</th><th>Status</th><th/></tr></thead><tbody>{filtered.map(entry=><tr key={entry.id} className={selected===entry.id?"selected":""} onClick={()=>setSelected(entry.id)} tabIndex={0} role="button" onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSelected(entry.id);}}}><td><b>{entry.token}</b><small>{entry.patient} · {entry.patientId}</small></td><td>{entry.department}<small>{entry.clinician}</small></td><td>{entry.waitMinutes} min</td><td><span className={"queue-priority "+entry.priority.toLowerCase()}>{entry.priority}</span></td><td><span className={"queue-state "+statusClass(entry.status)}>{entry.status}</span></td><td><ChevronRight size={15}/></td></tr>)}</tbody></table>{filtered.length===0&&<div className="queue-empty">No queue entries match these filters.</div>}</div>
-  </section><aside className="queue-panel queue-detail"><div className="queue-panel-head"><div><span className="queue-kicker">PATIENT FLOW DETAIL</span><h2>{active?.token??"Select a patient"}</h2><p>{active?.patient??"Choose an entry to review its workflow."}</p></div><Ticket size={22}/></div>
-   {active&&<><div className="queue-detail-status"><span className={"queue-state "+statusClass(active.status)}>{active.status}</span><span className={"queue-priority "+active.priority.toLowerCase()}>{active.priority} priority</span></div><div className="queue-detail-grid"><div><small>Patient ID</small><b>{active.patientId}</b></div><div><small>Arrival</small><b>{active.arrival}</b></div><div><small>Department</small><b>{active.department}</b></div><div><small>Clinician</small><b>{active.clinician}</b></div><div><small>Visit type</small><b>{active.visitType}</b></div><div><small>Wait estimate</small><b>{active.waitMinutes} min</b></div></div><label className="queue-field-label">Priority<select value={active.priority} onChange={e=>update(active.id,{priority:e.target.value as QueuePriority})}><option>Routine</option><option>Priority</option><option>Urgent</option></select></label><label className="queue-field-label">Department<select value={active.department} onChange={e=>update(active.id,{department:e.target.value,clinician:clinicianForDepartment(e.target.value)})}>{queueDepartments.filter(x=>x!=="All departments").map(d=><option key={d}>{d}</option>)}</select></label><div className="queue-action-stack">{nextStatus[active.status]&&<button className="queue-primary" onClick={()=>transition(active)}><UserCheck size={14}/> Move to {nextStatus[active.status]}</button>}{active.status==="Waiting"||active.status==="Checked in"?<button className="queue-secondary" onClick={()=>update(active.id,{status:"Paused"})}><Pause size={14}/> Pause queue entry</button>:active.status==="Paused"?<button className="queue-secondary" onClick={()=>update(active.id,{status:"Waiting"})}><Play size={14}/> Resume waiting</button>:null}{!["Completed","Cancelled"].includes(active.status)&&<button className="queue-danger" onClick={()=>update(active.id,{status:"Cancelled"})}><X size={14}/> Cancel entry</button>}</div></>}
-   <div className="queue-call-history"><b>Recent call history</b>{callHistory.slice(0,4).map((x,i)=><span key={x+i}><Clock3 size={12}/>{x}</span>)}</div>
-  </aside></div>:<section className="queue-panel"><div className="queue-panel-head"><div><span className="queue-kicker">DEPARTMENT DISTRIBUTION</span><h2>Queue by care team</h2><p>Current workload and next patient by department.</p></div></div><div className="queue-department-grid">{queueDepartments.filter(x=>x!=="All departments").map(d=>{const group=items.filter(x=>x.department===d&&!["Completed","Cancelled"].includes(x.status));const next=group.filter(x=>["Waiting","Checked in"].includes(x.status)).sort((a,b)=>a.arrival.localeCompare(b.arrival))[0];return <article key={d}><span>{d}</span><b>{group.length.toString().padStart(2,"0")} <small>active</small></b><div className="queue-load"><i style={{width:Math.min(100,group.length*22)+"%"}}/></div><small>{next?"Next: "+next.token+" · "+next.patient:"No patient waiting"}</small><button onClick={()=>{setDepartment(d);setShowBoard(false)}}>Open queue <ChevronRight size={13}/></button></article>})}</div></section>}
-  {toast&&<div className="queue-toast"><Check size={15}/><span>{toast}</span><button onClick={()=>setToast("")} aria-label="Dismiss"><X size={13}/></button></div>}
-  {showCheckin&&<div className="queue-overlay"><section className="queue-modal" role="dialog" aria-modal="true" aria-labelledby="checkin-title"><div className="queue-modal-head"><div><span className="queue-kicker">NEW QUEUE ENTRY</span><h2 id="checkin-title">Patient check-in</h2><p>Create a local queue token for this preview.</p></div><button onClick={()=>setShowCheckin(false)} aria-label="Close"><X size={17}/></button></div><label>Patient name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Fictional patient name"/></label><label>Patient ID<input value={patientId} onChange={e=>setPatientId(e.target.value)} placeholder="Fictional patient reference"/></label><label>Department<select value={dept} onChange={e=>{setDept(e.target.value);setClinician(clinicianForDepartment(e.target.value));}}>{queueDepartments.filter(x=>x!=="All departments").map(d=><option key={d}>{d}</option>)}</select></label><label>Clinician<input value={clinician} onChange={e=>setClinician(e.target.value)}/></label><label>Visit type<select value={visitType} onChange={e=>setVisitType(e.target.value)}>{["Consultation","Follow-up","Review","Procedure review"].map(v=><option key={v}>{v}</option>)}</select></label><label>Priority<select value={urgency} onChange={e=>setUrgency(e.target.value as QueuePriority)}><option>Routine</option><option>Priority</option><option>Urgent</option></select></label><div className="queue-modal-actions"><button className="queue-secondary" onClick={()=>setShowCheckin(false)}>Cancel</button><button className="queue-primary" disabled={!name.trim()||!patientId.trim()} onClick={checkIn}>Create queue token</button></div></section></div>}
- </div>;
+type DisplayEntry = QueueEntry & {
+  patientName: string; medicalRecordNumber: string; arrival: string;
+  statusLabel: string; priorityLabel: string; visitTypeLabel: string;
+};
+const statusLabels: Record<QueueStatus, string> = {
+  WAITING: "Waiting", CALLED: "Called", IN_CONSULTATION: "In consultation",
+  PAUSED: "Paused", COMPLETED: "Completed", CANCELLED: "Cancelled",
+};
+const priorityLabels: Record<QueuePriority, string> = {
+  ROUTINE: "Routine", PRIORITY: "Priority", URGENT: "Urgent",
+};
+const visitTypes: { code: QueueVisitType; label: string }[] = [
+  { code: "CONSULTATION", label: "Consultation" }, { code: "FOLLOW_UP", label: "Follow-up" },
+  { code: "REVIEW", label: "Review" }, { code: "PROCEDURE_REVIEW", label: "Procedure review" },
+  { code: "LABORATORY", label: "Laboratory" }, { code: "IMAGING", label: "Imaging" },
+  { code: "EMERGENCY", label: "Emergency" },
+];
+const statusClass = (value: string) => value.toLowerCase().replaceAll("_", "-");
+const getPatientName = (patient?: PatientSummary) =>
+  patient ? [patient.preferredName || patient.givenName, patient.familyName].filter(Boolean).join(" ") : "Patient record";
+
+export function SmartQueueWorkspace() {
+  const auth = useAuth();
+  const organizationId = auth.selectedOrganization?.organizationId ?? "";
+  const branchId = auth.selectedBranch?.branchId ?? "";
+  const permissions = auth.selectedOrganization?.permissions ?? [];
+  const hasPatientRead = permissions.includes("PATIENT.READ");
+  const hasDepartmentRead = permissions.includes("DEPARTMENT.READ");
+  const canReadQueue = permissions.includes("QUEUE.READ") && hasPatientRead && hasDepartmentRead;
+  const canCheckIn = permissions.includes("QUEUE.CHECK_IN") && hasPatientRead && hasDepartmentRead;
+  const canCallNext = permissions.includes("QUEUE.CALL_NEXT") && hasPatientRead && hasDepartmentRead;
+  const canManageQueue = permissions.includes("QUEUE.MANAGE") && hasPatientRead && hasDepartmentRead;
+  const canTriage = permissions.includes("QUEUE.TRIAGE") && hasPatientRead && hasDepartmentRead;
+
+  const api = useMemo(() => organizationId && branchId ? createQueueApi({ organizationId, branchId }) : null,
+    [organizationId, branchId]);
+  const patientApi = useMemo(() => organizationId && branchId ? createPatientCareApi({ organizationId, branchId }) : null,
+    [organizationId, branchId]);
+
+  const [departments, setDepartments] = useState<QueueDepartment[]>([]);
+  const [items, setItems] = useState<QueueEntry[]>([]);
+  const [patients, setPatients] = useState<PatientSummary[]>([]);
+  const [events, setEvents] = useState<QueueEvent[]>([]);
+  const [query, setQuery] = useState("");
+  const [department, setDepartment] = useState("All");
+  const [status, setStatus] = useState("All");
+  const [priority, setPriority] = useState("All");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [showCheckin, setShowCheckin] = useState(false);
+  const [patientId, setPatientId] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
+  const [visitType, setVisitType] = useState<QueueVisitType>("CONSULTATION");
+  const [priorityReason, setPriorityReason] = useState("");
+  const [statusReason, setStatusReason] = useState("");
+  const [showBoard, setShowBoard] = useState(false);
+  const [toast, setToast] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const loadAll = useCallback(async (signal?: AbortSignal) => {
+    if (!api || !canReadQueue || !patientApi) {
+      setLoading(false);
+      setError("Queue access requires an authorized organization, branch, patient-read and department-read permissions.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const [departmentRows, queueRows, patientRows] = await Promise.all([
+        api.listDepartments(signal), api.listEntries(signal), patientApi.listPatients(undefined, signal),
+      ]);
+      setDepartments(departmentRows);
+      setItems(queueRows);
+      setPatients(patientRows);
+      setSelected(current => current && queueRows.some(x => x.id === current) ? current : queueRows[0]?.id ?? null);
+    } catch (cause) {
+      if (!signal?.aborted) setError(cause instanceof Error ? cause.message : "Unable to load the patient queue.");
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [api, patientApi, canReadQueue]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadAll(controller.signal);
+    return () => controller.abort();
+  }, [loadAll]);
+
+  const patientMap = useMemo(() => new Map(patients.map(x => [x.id, x])), [patients]);
+  const departmentMap = useMemo(() => new Map(departments.map(x => [x.id, x])), [departments]);
+  const displayItems = useMemo<DisplayEntry[]>(() => items.map(entry => {
+    const patient = patientMap.get(entry.patientId);
+    return {
+      ...entry,
+      patientName: getPatientName(patient),
+      medicalRecordNumber: patient?.medicalRecordNumber ?? "",
+      arrival: new Date(entry.checkedInAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      statusLabel: statusLabels[entry.statusCode],
+      priorityLabel: priorityLabels[entry.priorityCode],
+      visitTypeLabel: visitTypes.find(x => x.code === entry.visitTypeCode)?.label ?? entry.visitTypeCode,
+    };
+  }), [items, patientMap]);
+  const filtered = useMemo(() => displayItems.filter(x =>
+    (department === "All" || x.departmentId === department) &&
+    (status === "All" || x.statusCode === status) &&
+    (priority === "All" || x.priorityCode === priority) &&
+    [x.patientName, x.medicalRecordNumber, x.token, x.departmentName, x.departmentCode]
+      .join(" ").toLowerCase().includes(query.toLowerCase()),
+  ).sort((a, b) => {
+    const rank = (p: QueuePriority) => p === "URGENT" ? 0 : p === "PRIORITY" ? 1 : 2;
+    return rank(a.priorityCode) - rank(b.priorityCode) || a.checkedInAtUtc.localeCompare(b.checkedInAtUtc);
+  }), [displayItems, department, status, priority, query]);
+
+  const active = displayItems.find(x => x.id === selected);
+  const selectedDepartment = departments.find(x => x.id === department);
+  const waiting = items.filter(x => ["WAITING", "CALLED", "PAUSED"].includes(x.statusCode)).length;
+  const currentWaits = items.filter(x => ["WAITING", "CALLED"].includes(x.statusCode));
+  const averageWait = Math.round(currentWaits.reduce((sum, x) => sum + x.waitingMinutes, 0) / Math.max(1, currentWaits.length));
+  const completed = items.filter(x => x.statusCode === "COMPLETED").length;
+  const callHistory = displayItems.filter(x => x.calledAtUtc).sort((a, b) =>
+    (b.calledAtUtc ?? "").localeCompare(a.calledAtUtc ?? "")).slice(0, 6);
+  const pendingForDepartment = (departmentId: string) => displayItems
+    .filter(x => x.departmentId === departmentId && x.statusCode === "WAITING")
+    .sort((a, b) => (a.priorityCode === "URGENT" ? 0 : a.priorityCode === "PRIORITY" ? 1 : 2) -
+      (b.priorityCode === "URGENT" ? 0 : b.priorityCode === "PRIORITY" ? 1 : 2) ||
+      a.checkedInAtUtc.localeCompare(b.checkedInAtUtc))[0];
+
+  useEffect(() => {
+    if (!api || !active) { setEvents([]); return; }
+    const controller = new AbortController();
+    void api.listEvents(active.id, controller.signal).then(setEvents).catch(() => {
+      if (!controller.signal.aborted) setEvents([]);
+    });
+    return () => controller.abort();
+  }, [api, active?.id]);
+
+  const run = async (action: () => Promise<unknown>, success: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+      await loadAll();
+      setToast(success);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Queue action could not be completed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const checkIn = () => {
+    if (!api || !patientId || !departmentId) return;
+    void run(async () => {
+      const created = await api.checkIn({ patientId, departmentId, visitTypeCode }, crypto.randomUUID());
+      setSelected(created.id);
+      setShowCheckin(false);
+      setPatientId("");
+      setDepartmentId("");
+      setVisitType("CONSULTATION");
+    }, "Patient checked in. The queue token is active.");
+  };
+
+  const callNext = () => {
+    if (!api) return;
+    if (department === "All") {
+      setToast("Select a department before calling the next patient.");
+      return;
+    }
+    void run(async () => {
+      const called = await api.callNext(department);
+      if (!called) {
+        setToast("No waiting patient is available in this department.");
+        return;
+      }
+      setSelected(called.id);
+    }, "Next patient called. No public display or notification was sent.");
+  };
+
+  const updateStatus = (entry: DisplayEntry, statusCode: QueueStatus) => {
+    if (!api) return;
+    if ((statusCode === "PAUSED" || statusCode === "CANCELLED") && !statusReason.trim()) return;
+    void run(async () => {
+      await api.updateStatus(entry.id, { statusCode,
+        reason: statusCode === "PAUSED" || statusCode === "CANCELLED" ? statusReason.trim() : null });
+      setStatusReason("");
+    }, `${entry.token} moved to ${statusLabels[statusCode]}.`);
+  };
+
+  const updatePriority = (entry: DisplayEntry) => {
+    if (!api || !priorityReason.trim()) return;
+    void run(async () => {
+      await api.updatePriority(entry.id, { priorityCode: entry.priorityCode, reason: priorityReason.trim() });
+      setPriorityReason("");
+    }, `${entry.token} priority updated.`);
+  };
+
+  if (!canReadQueue) return <section className="queue-panel"><div className="queue-empty">Queue access requires QUEUE.READ, PATIENT.READ and DEPARTMENT.READ permissions.</div></section>;
+
+  return <div className="queue-workspace">
+    <header className="queue-hero"><div><span className="queue-eyebrow"><i/> PATIENT FLOW CONTROL</span><h1>Every patient, <em>in motion.</em></h1><p>Coordinate walk-in check-in, triage, calling and department handoffs from one branch queue.</p><div className="queue-hero-actions">
+      {canCheckIn && <button className="queue-primary" onClick={() => { setShowCheckin(true); setDepartmentId(departments[0]?.id ?? ""); }}><Plus size={15}/> Check in patient</button>}
+      {canCallNext && <button className="queue-secondary" disabled={busy || department === "All"} onClick={callNext}><Volume2 size={15}/> Call next patient</button>}
+    </div></div><div className="queue-hero-side"><div className="queue-live-orbit"><Activity size={34}/><span>FLOW</span></div><b>Queue control centre</b><small>{loading ? "Refreshing branch queue" : `${departments.length} active departments`}</small></div></header>
+    {error && <div className="queue-caution error"><ShieldAlert size={16}/><span>{error}</span><button onClick={() => void loadAll()} aria-label="Retry"><RefreshCw size={14}/></button></div>}
+    <section className="queue-kpis"><article><span>Patients in flow</span><b>{waiting.toString().padStart(2, "0")}</b><small>Waiting, called or paused</small></article><article><span>Waiting / called</span><b>{currentWaits.length.toString().padStart(2, "0")}</b><small>Across all departments</small></article><article><span>Average elapsed wait</span><b>{averageWait} <small>min</small></b><small>Observed in current queue</small></article><article><span>Completed visits</span><b>{completed.toString().padStart(2, "0")}</b><small>Completed queue entries</small></article></section>
+    <div className="queue-toolbar"><div className="queue-tabs"><button className={!showBoard ? "active" : ""} onClick={() => setShowBoard(false)}>Queue register</button><button className={showBoard ? "active" : ""} onClick={() => setShowBoard(true)}>Department board</button></div><span className="queue-updated"><Radio size={13}/> Live branch queue</span><button className="queue-refresh" disabled={loading || busy} onClick={() => void loadAll()}><RefreshCw size={13}/> Refresh</button></div>
+    {!showBoard ? <div className="queue-columns"><section className="queue-panel"><div className="queue-panel-head"><div><span className="queue-kicker">LIVE WORKLIST</span><h2>Patient queue</h2><p>Priority and arrival order for active visits.</p></div><span className="queue-result-count">{filtered.length} entries</span></div>
+      <div className="queue-filters"><label><Search size={14}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search patient or token"/></label>
+        <select value={department} onChange={e => setDepartment(e.target.value)}><option value="All">All departments</option>{departments.map(d => <option key={d.id} value={d.id}>{d.displayName}</option>)}</select>
+        <select value={status} onChange={e => setStatus(e.target.value)}><option value="All">All statuses</option>{Object.entries(statusLabels).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select>
+        <select value={priority} onChange={e => setPriority(e.target.value)}><option value="All">All priorities</option>{Object.entries(priorityLabels).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select>
+      </div>
+      <div className="queue-table-wrap"><table className="queue-table"><thead><tr><th>Token / patient</th><th>Department</th><th>Wait</th><th>Priority</th><th>Status</th><th/></tr></thead><tbody>
+        {filtered.map(entry => <tr key={entry.id} className={selected === entry.id ? "selected" : ""} onClick={() => setSelected(entry.id)} tabIndex={0} role="button" onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(entry.id); } }}>
+          <td><b>{entry.token}</b><small>{entry.patientName} · {entry.medicalRecordNumber}</small></td><td>{entry.departmentName}<small>{entry.visitTypeLabel}</small></td><td>{entry.waitingMinutes} min</td>
+          <td><span className={"queue-priority " + entry.priorityCode.toLowerCase()}>{entry.priorityLabel}</span></td>
+          <td><span className={"queue-state " + statusClass(entry.statusCode)}>{entry.statusLabel}</span></td><td><ChevronRight size={15}/></td>
+        </tr>)}</tbody></table>{loading && <div className="queue-empty">Loading patient queue…</div>}{!loading && filtered.length === 0 && <div className="queue-empty">No queue entries match these filters.</div>}</div>
+    </section><aside className="queue-panel queue-detail"><div className="queue-panel-head"><div><span className="queue-kicker">PATIENT FLOW DETAIL</span><h2>{active?.token ?? "Select a patient"}</h2><p>{active?.patientName ?? "Choose an entry to review its workflow."}</p></div><Ticket size={22}/></div>
+      {active && <><div className="queue-detail-status"><span className={"queue-state " + statusClass(active.statusCode)}>{active.statusLabel}</span><span className={"queue-priority " + active.priorityCode.toLowerCase()}>{active.priorityLabel} priority</span></div>
+        <div className="queue-detail-grid"><div><small>Patient ID</small><b>{active.patientId}</b></div><div><small>MRN</small><b>{active.medicalRecordNumber}</b></div><div><small>Arrival</small><b>{new Date(active.checkedInAtUtc).toLocaleString()}</b></div><div><small>Department</small><b>{active.departmentName}</b></div><div><small>Visit type</small><b>{active.visitTypeLabel}</b></div><div><small>Elapsed wait</small><b>{active.waitingMinutes} min</b></div></div>
+        {canTriage && !["COMPLETED", "CANCELLED"].includes(active.statusCode) && <label className="queue-field-label">Priority<select value={active.priorityCode} onChange={e => setItems(old => old.map(x => x.id === active.id ? { ...x, priorityCode: e.target.value as QueuePriority } : x))}><option value="ROUTINE">Routine</option><option value="PRIORITY">Priority</option><option value="URGENT">Urgent</option></select></label>}
+        {canTriage && !["COMPLETED", "CANCELLED"].includes(active.statusCode) && <label className="queue-field-label">Triage reason<input value={priorityReason} onChange={e => setPriorityReason(e.target.value)} placeholder="Required clinical triage reason"/></label>}
+        {canTriage && !["COMPLETED", "CANCELLED"].includes(active.statusCode) && <button className="queue-secondary" disabled={busy || !priorityReason.trim()} onClick={() => updatePriority(active)}>Save priority</button>}
+        {canManageQueue && <div className="queue-action-stack">
+          {active.statusCode === "CALLED" && <button className="queue-primary" disabled={busy} onClick={() => updateStatus(active, "IN_CONSULTATION")}><UserCheck size={14}/> Start consultation</button>}
+          {active.statusCode === "IN_CONSULTATION" && <button className="queue-primary" disabled={busy} onClick={() => updateStatus(active, "COMPLETED")}><Check size={14}/> Complete visit</button>}
+          {(active.statusCode === "WAITING" || active.statusCode === "CALLED") && <><label className="queue-field-label">Pause reason<input value={statusReason} onChange={e => setStatusReason(e.target.value)} placeholder="Required pause reason"/></label><button className="queue-secondary" disabled={busy || !statusReason.trim()} onClick={() => updateStatus(active, "PAUSED")}><Pause size={14}/> Pause queue entry</button></>}
+          {active.statusCode === "PAUSED" && <button className="queue-secondary" disabled={busy} onClick={() => updateStatus(active, "WAITING")}><Play size={14}/> Resume waiting</button>}
+          {["WAITING", "CALLED", "PAUSED"].includes(active.statusCode) && <><label className="queue-field-label">Cancellation reason<input value={statusReason} onChange={e => setStatusReason(e.target.value)} placeholder="Required cancellation reason"/></label><button className="queue-danger" disabled={busy || !statusReason.trim()} onClick={() => updateStatus(active, "CANCELLED")}><X size={14}/> Cancel entry</button></>}
+        </div>}
+        <div className="queue-call-history"><b>Recent call history</b>{callHistory.slice(0, 4).map(x => <span key={x.id}><Clock3 size={12}/>{x.token} · {x.patientName} · {new Date(x.calledAtUtc!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>)}{!callHistory.length && <small>No calls recorded yet.</small>}</div>
+        <div className="queue-call-history"><b>Queue event history</b>{events.map(event => <span key={event.id}><Clock3 size={12}/>{event.eventCode.replaceAll("_", " ")} · {new Date(event.occurredAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>)}</div>
+      </>}
+    </aside></div> : <section className="queue-panel"><div className="queue-panel-head"><div><span className="queue-kicker">DEPARTMENT DISTRIBUTION</span><h2>Queue by care team</h2><p>Current workload and next patient by department.</p></div></div>
+      <div className="queue-department-grid">{departments.map(d => { const group = displayItems.filter(x => x.departmentId === d.id && !["COMPLETED", "CANCELLED"].includes(x.statusCode)); const next = pendingForDepartment(d.id); return <article key={d.id}>
+        <span>{d.displayName}</span><b>{group.length.toString().padStart(2, "0")} <small>active</small></b><div className="queue-load"><i style={{ width: Math.min(100, group.length * 22) + "%" }}/></div>
+        <small>{next ? "Next: " + next.token + " · " + next.patientName : "No patient waiting"}</small><button onClick={() => { setDepartment(d.id); setShowBoard(false); }}>Open queue <ChevronRight size={13}/></button>
+      </article>; })}</div>
+    </section>}
+    {toast && <div className="queue-toast"><Check size={15}/><span>{toast}</span><button onClick={() => setToast("")} aria-label="Dismiss"><X size={13}/></button></div>}
+    {showCheckin && <div className="queue-overlay"><section className="queue-modal" role="dialog" aria-modal="true" aria-labelledby="checkin-title">
+      <div className="queue-modal-head"><div><span className="queue-kicker">WALK-IN QUEUE ENTRY</span><h2 id="checkin-title">Patient check-in</h2><p>Creates a branch-scoped token. New entries start at routine priority.</p></div><button onClick={() => setShowCheckin(false)} aria-label="Close"><X size={17}/></button></div>
+      <label>Patient<select value={patientId} onChange={e => setPatientId(e.target.value)}><option value="">Select an active patient</option>{patients.map(p => <option key={p.id} value={p.id}>{getPatientName(p)} · {p.medicalRecordNumber}</option>)}</select></label>
+      <label>Department<select value={departmentId} onChange={e => setDepartmentId(e.target.value)}><option value="">Select department</option>{departments.map(d => <option key={d.id} value={d.id}>{d.displayName}</option>)}</select></label>
+      <label>Visit type<select value={visitType} onChange={e => setVisitType(e.target.value as QueueVisitType)}>{visitTypes.map(v => <option key={v.code} value={v.code}>{v.label}</option>)}</select></label>
+      <div className="queue-modal-actions"><button className="queue-secondary" onClick={() => setShowCheckin(false)}>Cancel</button><button className="queue-primary" disabled={busy || !patientId || !departmentId} onClick={checkIn}>Create queue token</button></div>
+    </section></div>}
+  </div>;
 }
