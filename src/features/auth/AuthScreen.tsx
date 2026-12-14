@@ -1,5 +1,5 @@
 import { Activity, HeartPulse, ShieldCheck } from "lucide-react";
-import type { AuthContextValue } from "./AuthProvider";
+import type { AuthContextValue } from "./auth-context";
 import "./auth.css";
 
 export function AuthScreen({ auth }: { auth: AuthContextValue }) {

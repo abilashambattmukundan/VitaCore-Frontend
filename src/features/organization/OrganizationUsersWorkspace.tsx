@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Plus, RefreshCw, Search, ShieldCheck, Users } from "lucide-react";
-import { useAuth } from "../auth/AuthProvider";
+import { useAuth } from "../auth/auth-context";
 import type { OrganizationRole, OrganizationUser } from "./organization-users-api";
 import { organizationUsersApi } from "./organization-users-api";
 

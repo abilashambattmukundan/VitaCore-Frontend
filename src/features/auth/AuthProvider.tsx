@@ -1,25 +1,11 @@
 import { BrowserCacheLocation, InteractionRequiredAuthError, PublicClientApplication } from "@azure/msal-browser";
 import type { AccountInfo, AuthenticationResult } from "@azure/msal-browser";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { AuthContext } from "./auth-context";
+import type { AuthContextValue, IdentityMeResponse } from "./auth-context";
 import { apiGet, clearApiRequestContext, configureApiRequestContext } from "../../app/api/api-client";
 
-export interface IdentityBranch { branchId: string; name: string; code: string }
-export interface IdentityOrganization {
-  organizationId: string; name: string; slug: string; membershipId: string;
-  roleCode: string; roleName: string; permissions: string[]; branches: IdentityBranch[];
-}
-export interface IdentityMeResponse {
-  identityId: string; issuerTenantId: string; displayName: string | null; email: string | null;
-  organizations: IdentityOrganization[]; selectedOrganizationId: string | null; selectedBranchId: string | null;
-}
-type AuthStatus = "initializing" | "unconfigured" | "signed-out" | "loading-identity" | "authenticated" | "error";
-export interface AuthContextValue {
-  status: AuthStatus; account: AccountInfo | null; identity: IdentityMeResponse | null;
-  selectedOrganization: IdentityOrganization | null; selectedBranch: IdentityBranch | null;
-  error: string | null; isConfigured: boolean; signIn: () => Promise<void>; signOut: () => Promise<void>;
-  retryIdentity: () => Promise<void>; selectOrganization: (id: string) => void; selectBranch: (id: string) => void;
-}
 const clientId = import.meta.env.VITE_ENTRA_CLIENT_ID?.trim() ?? "";
 const tenantId = import.meta.env.VITE_ENTRA_TENANT_ID?.trim() ?? "";
 const apiScope = import.meta.env.VITE_ENTRA_API_SCOPE?.trim() ?? "";
@@ -45,8 +31,6 @@ async function resolveRedirect(instance: PublicClientApplication) {
   redirectResult ??= instance.handleRedirectPromise();
   return redirectResult;
 }
-const AuthContext = createContext<AuthContextValue | null>(null);
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("initializing");
   const [account, setAccount] = useState<AccountInfo | null>(null);
@@ -145,9 +129,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signIn, signOut, retryIdentity, selectOrganization, selectBranch,
   }), [status, account, identity, selectedOrganization, selectedBranch, error, signIn, signOut, retryIdentity, selectOrganization, selectBranch]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error("useAuth must be used inside AuthProvider.");
-  return context;
 }
