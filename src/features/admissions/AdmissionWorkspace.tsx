@@ -32,6 +32,7 @@ export function AdmissionWorkspace() {
   const canReadAdmissions = permissions.includes("ADT.READ") || permissions.includes("ADT.MANAGE");
   const canReadBeds = ["ADT.READ", "ADT.MANAGE", "BED.READ", "BED.MANAGE", "HOUSEKEEPING.MANAGE"].some(x => permissions.includes(x));
   const canManageAdmissions = permissions.includes("ADT.MANAGE");
+  const canReadPatientDetails = permissions.includes("PATIENT.READ") || permissions.includes("PATIENT.MANAGE");
   const canManageBeds = permissions.includes("BED.MANAGE");
   const canHousekeep = permissions.includes("HOUSEKEEPING.MANAGE");
 
@@ -78,7 +79,7 @@ export function AdmissionWorkspace() {
         canReadBeds ? api.listWards(signal) : Promise.resolve([]),
         canReadBeds ? api.listBeds(signal) : Promise.resolve([]),
         canReadAdmissions ? api.listAdmissions(signal) : Promise.resolve([]),
-        canManageAdmissions && patientApi ? patientApi.listPatients(undefined, signal) : Promise.resolve([]),
+        canReadPatientDetails && patientApi ? patientApi.listPatients(undefined, signal) : Promise.resolve([]),
       ]);
       setWards(wardRows);
       setBeds(bedRows);
@@ -89,7 +90,7 @@ export function AdmissionWorkspace() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [api, patientApi, canReadBeds, canReadAdmissions, canManageAdmissions]);
+  }, [api, patientApi, canReadBeds, canReadAdmissions, canManageAdmissions, canReadPatientDetails]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -109,8 +110,8 @@ export function AdmissionWorkspace() {
       ...bed,
       wardName: wardMap.get(bed.wardId)?.displayName ?? "Ward unavailable",
       statusLabel: bedLabels[bed.statusCode],
-      patientId: admission?.patientId,
-      patientName: admission ? patientName(patient) : undefined,
+      patientId: canReadAdmissions ? admission?.patientId : undefined,
+      patientName: canReadAdmissions && admission ? patientName(patient) : undefined,
       since: admission ? new Date(admission.admittedAtUtc).toLocaleString() : undefined,
     };
   }), [beds, activeAdmissionByBed, patientMap, wardMap]);
@@ -171,7 +172,7 @@ export function AdmissionWorkspace() {
     void run(async () => {
       const created = await api.createAdmission({
         patientId, wardId: ward.id, bedId: bed.id,
-        admissionNumber: `ADM-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}`,
+        admissionNumber: `ADM-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
         admissionReason: reason.trim(),
       }, crypto.randomUUID());
       setSelected(created.id);
@@ -257,7 +258,7 @@ export function AdmissionWorkspace() {
     {error && <div className="admission-notice error"><ShieldAlert size={15}/><span>{error}</span><button onClick={() => void loadAll()} aria-label="Retry"><RefreshCw size={14}/></button></div>}
     {notice && <div className="admission-notice"><Check size={15}/><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
     <nav className="admission-tabs">
-      {(["Bed inventory", ...(canReadAdmissions ? ["Admissions" as const, "Discharge & housekeeping" as const] : [])] as Tab[]).map(t =>
+      {(["Bed inventory", ...(canReadAdmissions ? ["Admissions" as const] : []), ...(canReadAdmissions || canHousekeep ? ["Discharge & housekeeping" as const] : [])] as Tab[]).map(t =>
         <button key={t} className={tab === t ? "active" : ""} onClick={() => { setTab(t); setNotice(""); }}>{t}</button>)}
     </nav>
 
@@ -285,7 +286,7 @@ export function AdmissionWorkspace() {
           {b.statusCode === "AVAILABLE" && canManageAdmissions && <button className="admission-inline-action" onClick={() => { setTargetWardId(b.wardId); setTargetBedId(b.id); setDialog("admit"); }}><ChevronRight size={13}/> Use for admission</button>}
           {b.statusCode === "MAINTENANCE" && canManageBeds && <button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "AVAILABLE")}>Return to available</button>}
           {b.statusCode === "RESERVED" && canManageBeds && <button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "AVAILABLE")}>Release reservation</button>}
-          {b.statusCode === "AVAILABLE" && canManageBeds && <button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "MAINTENANCE")}><Wrench size={13}/> Mark maintenance</button>}
+          {b.statusCode === "AVAILABLE" && canManageBeds && <><button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "MAINTENANCE")}><Wrench size={13}/> Mark maintenance</button><button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "RESERVED")}>Reserve bed</button></>}
         </article>)}
       </div>}
       {!loading && filtered.length === 0 && <p className="admission-empty">No beds match these filters.</p>}
@@ -307,11 +308,11 @@ export function AdmissionWorkspace() {
       {!displayAdmissions.length && <p className="admission-empty">No admissions have been recorded for this branch.</p>}
     </section>}
 
-    {tab === "Discharge & housekeeping" && canReadAdmissions && <section className="admission-panel">
+    {tab === "Discharge & housekeeping" && (canReadAdmissions || canHousekeep) && <section className="admission-panel">
       <div className="admission-panel-head"><div><span className="admission-kicker">BED TURNAROUND</span><h2>Discharge & housekeeping</h2><p>Complete discharge and cleaning steps before beds return to availability.</p></div>
         <span className="admission-housekeeping-count">{pendingDischarges.length + cleaningBeds.length} actions pending</span></div>
       <div className="admission-record-list">
-        {pendingDischarges.map(a => <article className="admission-record" key={a.id}>
+        {canReadAdmissions && pendingDischarges.map(a => <article className="admission-record" key={a.id}>
           <div className="admission-record-icon"><DoorOpen size={17}/></div><div className="admission-record-main"><b>{a.patientName}</b><span>{a.admissionNumber} · Bed {beds.find(b => b.id === a.bedId)?.bedCode ?? a.bedId}</span><small>{a.dischargeReason}</small></div>
           <div className="admission-record-location"><b>Discharge pending</b><span>Bed remains occupied until confirmation</span></div>
           <span className="admission-status cleaning">Awaiting confirmation</span>
