@@ -17,6 +17,7 @@ describe("central API client", () => {
   });
 
   afterEach(() => {
+    clearApiRequestContext();
     vi.unstubAllGlobals();
   });
 
