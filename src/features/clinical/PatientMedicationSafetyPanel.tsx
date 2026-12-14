@@ -25,6 +25,7 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
   const [selectedReconciliationId, setSelectedReconciliationId] = useState("");
   const [substance, setSubstance] = useState("");
   const [reaction, setReaction] = useState("");
+  const [enteredInErrorReason, setEnteredInErrorReason] = useState("");
   const [severity, setSeverity] = useState("UNKNOWN");
   const [allergySource, setAllergySource] = useState("PATIENT_REPORTED");
   const [medication, setMedication] = useState("");
@@ -114,6 +115,13 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
         <div className="clinical-encounter-top"><b>{item.substanceDisplay}</b><span className={"encounter-status " + item.verificationStatusCode.toLowerCase().replaceAll("_","-")}>{item.verificationStatusCode.replaceAll("_"," ")}</span></div>
         <strong>{item.reaction} · {item.severityCode}</strong><small>{item.sourceCode} · {item.clinicalStatusCode} · recorded {new Date(item.recordedAtUtc).toLocaleString()}</small>
         {canVerifyAllergies && item.verificationStatusCode === "UNVERIFIED" && <button disabled={busy} onClick={() => void run(() => api.verifyAllergy(patientId, item.id), "Allergy verification recorded.")}>Verify statement</button>}
+        {canManageAllergies && item.verificationStatusCode !== "ENTERED_IN_ERROR" && <div className="clinical-create-grid">
+          <label>Correction reason<input value={enteredInErrorReason} onChange={e => setEnteredInErrorReason(e.target.value)} placeholder="Required reason; original statement is retained"/></label>
+          <button disabled={busy || !enteredInErrorReason.trim()} onClick={() => void run(async () => {
+            await api.enterAllergyInError(patientId, item.id, enteredInErrorReason.trim());
+            setEnteredInErrorReason("");
+          }, "Allergy assertion marked entered in error with attribution.")}>Mark entered in error</button>
+        </div>}
       </article>)}{!allergies.length && <p className="clinical-empty">No allergy statements are recorded. This does not mean the patient has no known allergies.</p>}</div>
     </div>}
     {canReconcile && <div className="clinical-section">
