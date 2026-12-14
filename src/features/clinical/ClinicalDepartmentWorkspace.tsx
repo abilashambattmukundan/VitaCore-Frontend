@@ -8,6 +8,7 @@ export function ClinicalDepartmentWorkspace({ organizationId, branchId, permissi
   const api = useMemo(() => createClinicalDepartmentsApi({ organizationId, branchId }), [organizationId, branchId]);
   const canRead = permissions.some(x => ["DEPARTMENT.READ", "DEPARTMENT.MANAGE", "ORDER.DEPARTMENT_QUEUE_READ"].includes(x));
   const canManage = permissions.includes("DEPARTMENT.MANAGE");
+  const canListAll = permissions.some(x => ["DEPARTMENT.READ", "DEPARTMENT.MANAGE"].includes(x));
   const canQueue = permissions.includes("ORDER.DEPARTMENT_QUEUE_READ");
   const [departments, setDepartments] = useState<ClinicalDepartment[]>([]);
   const [selectedId, setSelectedId] = useState("");
@@ -25,12 +26,12 @@ export function ClinicalDepartmentWorkspace({ organizationId, branchId, permissi
     if (!canRead) { setLoading(false); return; }
     setLoading(true); setError("");
     try {
-      const rows = await api.list();
+      const rows = await (canListAll ? api.list() : api.listMine());
       setDepartments(rows);
       setSelectedId(current => rows.some(x => x.id === current) ? current : rows[0]?.id ?? "");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load clinical departments."); }
     finally { setLoading(false); }
-  }, [api, canRead]);
+  }, [api, canRead, canListAll]);
 
   const loadDepartmentData = useCallback(async () => {
     if (!selectedId) { setMemberships([]); setQueue([]); return; }
