@@ -42,4 +42,11 @@ The Entra SPA registration must include the redirect URI and delegated API permi
 
 ## Validation
 
-CI results and exact commit SHAs are recorded in the Stage 1 closeout section of the frontend delivery matrix.
+- Frontend: **19 test files / 67 tests passed**; ESLint with zero warnings, strict TypeScript and production build passed.
+- Backend: **23 tests passed**; .NET build, migration discovery, idempotent SQL generation and application to ephemeral PostgreSQL passed.
+- Frontend validated documentation head: `dfdd1cf32d6a55488db468620cb284cf71f6659c`.
+- Backend validated head: `53e65e4481c192008654aabaf72f738921b7119d`.
+- Frontend CI: https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49387867467
+- Backend CI: https://github.com/abilashambattmukundan/VitaCore-backend/actions/runs/49387254454
+
+These checks validate source and automated integration tests. A real Entra tenant/app registration, API delegated scope consent, environment-specific origins and deployment secrets still need to be configured before a real sign-in can be exercised in a deployed environment.
