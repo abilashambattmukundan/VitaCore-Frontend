@@ -20,6 +20,7 @@ Premium, configurable healthcare operating system frontend.
 - Radiology & Imaging workspace with imaging requests, X-ray/CT/MRI/ultrasound modalities, local scheduling, acquisition tracking, report drafts, radiologist verification controls and study-status worklists.
 - Pharmacy & Medication Management workspace with a sample formulary, batch-level stock inventory, expiry/reorder alerts, medication-request review, local stock movements and movement history.
 - Billing & Insurance workspace with itemised patient invoices, estimates, partial-payment balances, local payment/refund entries, individual and family insurance policy views, claim lifecycle previews, preauthorisation references and revenue/claims reporting.
+- Workforce & HR workspace with staff profiles, department and branch directory, shift templates, attendance status register, leave requests and review, salary estimates with adjustment previews, and professional credential expiry watchlists.
 - Demonstration data is isolated from feature UI and must be replaced by API providers before production.
 
 ## Product principles
