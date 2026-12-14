@@ -29,6 +29,7 @@ export function createClinicalDepartmentsApi(context: Context) {
   const del = <T,>(path: string) => apiDelete<T>(path, undefined, headers);
   return {
     list: () => get<ClinicalDepartment[]>(root),
+    listMine: () => get<ClinicalDepartment[]>(`${root}/my`),
     create: (departmentCode: string, displayName: string) =>
       post<ClinicalDepartment>(root, { departmentCode, displayName }),
     listMemberships: (departmentId: string) =>
