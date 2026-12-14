@@ -26,6 +26,7 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
   const [amendValue, setAmendValue] = useState("");
   const [amendSummary, setAmendSummary] = useState("");
   const [amendmentReason, setAmendmentReason] = useState("");
+  const [entryInErrorReason, setEntryInErrorReason] = useState("");
   const [errorTarget, setErrorTarget] = useState<ClinicalOrderResult | null>(null);
   const [errorReason, setErrorReason] = useState("");
   const [loading, setLoading] = useState(false);
@@ -66,10 +67,19 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
       {result.summary && <p>{result.summary}</p>}
       <small>{result.sourceCode} · {new Date(result.recordedAtUtc).toLocaleString()}{result.supersedesResultId ? " · Corrects " + result.supersedesResultId : ""}</small>
       {canExecute && result.id === currentFinal?.id && order.statusCode !== "CANCELLED" && order.statusCode !== "REJECTED" && (
-        <button disabled={busy} onClick={() => {
-          setAmendTarget(result); setAmendValue(result.value ?? ""); setAmendSummary(result.summary ?? "");
-          setAmendmentReason("");
-        }}>Amend result</button>
+        <>
+          <button disabled={busy} onClick={() => {
+            setAmendTarget(result); setAmendValue(result.value ?? ""); setAmendSummary(result.summary ?? "");
+            setAmendmentReason("");
+          }}>Amend result</button>
+          <div className="clinical-create-grid">
+            <label>Enter-in-error reason<input value={entryInErrorReason} onChange={e => setEntryInErrorReason(e.target.value)} placeholder="Required reason to invalidate this result"/></label>
+            <button disabled={busy || !entryInErrorReason.trim()} onClick={() => void run(async () => {
+              await api.enterResultInError(order.id, result.id, entryInErrorReason.trim());
+              setEntryInErrorReason("");
+            }, "Result retained and marked entered in error; order reopened for correction.")}>Mark result entered in error</button>
+          </div>
+        </>
       )}
       {canExecute && result.id === currentResult?.id && result.statusCode !== "ENTERED_IN_ERROR" &&
         order.statusCode !== "CANCELLED" && order.statusCode !== "REJECTED" &&
