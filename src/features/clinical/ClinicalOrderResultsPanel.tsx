@@ -78,7 +78,7 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
           resultTypeCode: result.resultTypeCode, display: result.display, resultCode: result.resultCode,
           value: amendValue.trim() || null, unit: result.unit, interpretationCode: result.interpretationCode,
           summary: amendSummary.trim() || null, sourceCode: result.sourceCode, sourceReference: result.sourceReference,
-          observedAtUtc: new Date().toISOString(), amendmentReason: amendmentReason.trim(),
+          observedAtUtc: result.observedAtUtc, amendmentReason: amendmentReason.trim(),
         }), "Result amendment recorded.")}>Save amendment</button>
       </div>}
     </article>)}{!results.length && <p className="clinical-empty">No result records have been recorded for this order.</p>}</div>
