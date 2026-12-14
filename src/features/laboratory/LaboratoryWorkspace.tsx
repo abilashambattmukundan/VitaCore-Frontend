@@ -1,5 +1,5 @@
 import {useMemo,useState} from "react";
-import {Activity,Check,ClipboardList,Clock3,FileText,FlaskConical,Plus,Search,ShieldAlert,TestTube2,X} from "lucide-react";
+import {Check,Clock3,FileText,FlaskConical,Plus,Search,ShieldAlert,TestTube2,X} from "lucide-react";
 import {initialLabOrders,labTests,type LabOrder,type LabOrderStatus} from "../../demo/laboratory-catalog";
 
 type Tab="Worklist"|"Test catalogue"|"Reports";
