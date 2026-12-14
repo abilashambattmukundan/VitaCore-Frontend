@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, MapPin, Search, Star, Video, X } from "lucide-react";
-import { appointmentSlots, doctorCatalog, patientChoices, type CareSpecialty, type DoctorProfile, type VisitMode } from "../../demo/doctor-catalog";
+import { ArrowRight, CalendarDays, Check, Clock3, MapPin, Search, Star, Video, X } from "lucide-react";
+import { appointmentSlots, doctorCatalog, patientChoices, type DoctorProfile, type VisitMode } from "../../demo/doctor-catalog";
 
 type BookingDraft = { doctor: DoctorProfile; patientId: string; date: string; time: string; mode: VisitMode };
 type BookingRecord = BookingDraft & { reference: string; status: "Request created" };
