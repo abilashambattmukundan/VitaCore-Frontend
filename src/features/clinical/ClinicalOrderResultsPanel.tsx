@@ -83,7 +83,7 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
       )}
       {canExecute && result.id === currentResult?.id && result.statusCode !== "ENTERED_IN_ERROR" &&
         order.statusCode !== "CANCELLED" && order.statusCode !== "REJECTED" &&
-        <button disabled={busy} onClick={() => { setErrorTarget(result); setErrorReason(""); }}>Enter in error</button>}
+        <button disabled={busy} onClick={() => { setAmendTarget(null); setErrorTarget(result); setErrorReason(""); }}>Enter in error</button>}
       {errorTarget?.id === result.id && <div className="clinical-create-grid">
         <label>Reason for entering in error<input value={errorReason} onChange={e => setErrorReason(e.target.value)} placeholder="Required reason"/></label>
         <button disabled={busy || !errorReason.trim()} onClick={() => void run(
