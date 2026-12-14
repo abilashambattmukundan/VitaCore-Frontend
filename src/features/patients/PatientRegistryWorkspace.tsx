@@ -27,9 +27,11 @@ export function PatientRegistryWorkspace() {
   const canRead = permissions.includes("PATIENT.READ") || permissions.includes("PATIENT.MANAGE");
   const canManage = permissions.includes("PATIENT.MANAGE");
   const canManageFamilies = permissions.includes("PATIENT.FAMILY_MANAGE");
-  const api = useMemo(() => organization && branch
-    ? createPatientCareApi({ organizationId: organization.organizationId, branchId: branch.branchId })
-    : null, [organization?.organizationId, branch?.branchId]);
+  const organizationId = organization?.organizationId;
+  const branchId = branch?.branchId;
+  const api = useMemo(() => organizationId && branchId
+    ? createPatientCareApi({ organizationId, branchId })
+    : null, [organizationId, branchId]);
 
   const [tab, setTab] = useState<RegistryTab>("patients");
   const [patients, setPatients] = useState<PatientSummary[]>([]);
