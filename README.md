@@ -14,6 +14,7 @@ Premium, configurable healthcare operating system frontend.
 - Doctor discovery and appointment request workspace with specialty and visit-mode filters, clinician profiles, family-member selection and local request tracking.
 - Hospital Configuration Studio with organisation models, specialty and module selection, branch and department setup, suggested modules and configuration review.
 - Clinical Workspace with encounter search and status filters, patient context, vitals, allergies, history, consultation-note drafts, diagnosis fields, treatment-plan and medication-record previews, follow-up fields and local encounter creation.
+- Nursing & Care Team workspace with patient assignments, acuity labels, care-task tracking, observation entries, shift-handover drafts and a local escalation log.
 - Demonstration data is isolated from feature UI and must be replaced by API providers before production.
 
 ## Product principles
@@ -25,7 +26,7 @@ Premium, configurable healthcare operating system frontend.
 - Build each feature as a clear boundary with focused components, types, schemas, API services and tests. Keep components comfortably below 700–750 lines.
 
 ## Clinical safety and integration
-All names, patient IDs, metrics, appointments, insurance balances and records currently shown are fictional UI demonstration data. These frontend slices do not perform identity verification, submit insurance claims, reserve real appointment slots, persist tenant configuration, create signed clinical records, issue prescriptions, or access clinical systems. Those actions require authenticated backend APIs, consent enforcement, audit logging and approved integrations.
+All names, patient IDs, metrics, appointments, insurance balances and records currently shown are fictional UI demonstration data. These frontend slices do not perform identity verification, submit insurance claims, reserve real appointment slots, persist tenant configuration, create signed clinical records, issue prescriptions, administer medication, monitor patients, send clinical escalations or access clinical systems. Those actions require authenticated backend APIs, consent enforcement, audit logging and approved integrations.
 
 ## Local development
 ```bash
