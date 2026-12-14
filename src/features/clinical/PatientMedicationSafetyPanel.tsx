@@ -96,11 +96,10 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
       <div className="clinical-section">
         <div className="clinical-section-title"><div><span className="clinical-kicker">EXPLICIT CLINICAL REVIEW</span><h3>Patient allergy history decision</h3></div></div>
         <p className="clinical-form-hint">A verified negative allergy history must be recorded explicitly by an authorized reviewer. An empty allergy list remains UNKNOWN.</p>
-        <button disabled={busy} onClick={() => void run(async () => {
-          const row = await api.createAllergyReconciliation(patientId, { sourceCode: "CLINICIAN_INTERVIEW",
+        {canManageAllergies && <button disabled={busy} onClick={() => void run(async () => {
+          await api.createAllergyReconciliation(patientId, { sourceCode: "CLINICIAN_INTERVIEW",
             sourceReference: null, notes: null });
-          setAllergyReviews(current => [row, ...current]);
-        }, "Allergy reconciliation started.")}>Start allergy review</button>
+        }, "Allergy reconciliation started.")}>Start allergy review</button>}
         <div className="clinical-record-list">{allergyReviews.map(review => <article key={review.id}>
           <div className="clinical-encounter-top"><b>{review.sourceCode}</b><span className={"encounter-status " + review.statusCode.toLowerCase().replaceAll("_","-")}>{review.statusCode.replaceAll("_"," ")}</span></div>
           <small>{new Date(review.recordedAtUtc).toLocaleString()} · version {review.version} · {review.reviewedByIdentityId ? "Reviewed by " + review.reviewedByIdentityId : "Awaiting authorized review"}</small>
