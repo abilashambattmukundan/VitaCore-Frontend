@@ -18,7 +18,7 @@ export function AuthScreen({ auth }: { auth: AuthContextValue }) {
     {auth.status === "unconfigured"
       ? <div className="auth-alert">Required: VITE_ENTRA_CLIENT_ID, VITE_ENTRA_TENANT_ID and VITE_ENTRA_API_SCOPE. No demo or bypass login is provided.</div>
       : busy ? <button className="auth-primary" disabled><Activity size={15}/> {auth.status === "initializing" ? "Initializing…" : "Verifying access…"}</button>
-      : auth.status === "error" ? <button className="auth-primary" onClick={() => void auth.retryIdentity()}>Retry verification</button>
+      : auth.status === "error" ? <><button className="auth-primary" onClick={() => void auth.retryIdentity()}>Retry verification</button>{auth.account && <button className="auth-secondary" onClick={() => void auth.signOut()}>Sign out and switch account</button>}</>
       : <button className="auth-primary" onClick={() => void auth.signIn()}>Sign in with Microsoft Entra</button>}
     <div className="auth-footnote">Access is resolved from your verified identity, organization membership, role permissions and branch grants. Email addresses and browser-selected organization IDs do not grant access.</div>
   </section></main>;

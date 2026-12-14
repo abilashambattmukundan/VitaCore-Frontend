@@ -33,7 +33,7 @@ export function OrganizationUsersWorkspace() {
         organizationUsersApi.roles(organizationId, signal),
       ]);
       setUsers(rows); setRoles(roleRows);
-      setRoleId(current => current || roleRows[0]?.id || "");
+      setRoleId(current => roleRows.some(role => role.id === current) ? current : roleRows[0]?.id || "");
     } catch (reason) {
       if (!signal?.aborted) setError(reason instanceof Error ? reason.message : "Unable to load organization users.");
     } finally {
