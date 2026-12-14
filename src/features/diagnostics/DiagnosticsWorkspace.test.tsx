@@ -20,6 +20,6 @@ describe("DiagnosticsWorkspace", () => {
   it("does not make unavailable service lines appear operational", () => {
     render(<DiagnosticsWorkspace onNavigate={vi.fn()} />);
     expect(screen.getByText("Cardiac diagnostics")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Not yet available/i })).toBeDisabled();
+    expect(screen.getAllByRole("button", { name: /Not yet available/i }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
   });
 });
