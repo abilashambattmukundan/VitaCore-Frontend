@@ -115,7 +115,7 @@ export function AdmissionWorkspace() {
       patientName: canReadAdmissions && admission ? patientName(patient) : undefined,
       since: admission ? new Date(admission.admittedAtUtc).toLocaleString() : undefined,
     };
-  }), [beds, activeAdmissionByBed, patientMap, wardMap]);
+  }), [beds, activeAdmissionByBed, patientMap, wardMap, canReadAdmissions]);
   const displayAdmissions = useMemo<DisplayAdmission[]>(() => admissions.map(admission => ({
     ...admission,
     patientName: patientName(patientMap.get(admission.patientId)),
