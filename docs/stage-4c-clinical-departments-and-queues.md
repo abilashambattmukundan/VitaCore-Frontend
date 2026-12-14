@@ -7,6 +7,7 @@
 - Authorized department creation, membership grant/revoke, member roster, and assigned order queue views.
 - Queue-only users receive only their own active department list; they do not receive the full department directory.
 - Work queue shows submitted, accepted and in-progress orders for the selected department.
+- Current final laboratory/imaging results support append-only department receipt acknowledgements. Acknowledgement requires active department membership, `ORDER.DEPARTMENT_REVIEW`, and a reviewer other than the result author. It records receipt only; it is not clinical interpretation or sign-off.
 - The UI displays a clear permission boundary when a user cannot access the feature.
 
 ## Backend contract
@@ -30,7 +31,7 @@ Department membership is bound to organization, branch, department and active ex
 
 ## Remaining work
 
-- Department-owned result review and acknowledgement lifecycle.
+- Department-owned clinical interpretation/sign-off lifecycle beyond the implemented operational receipt acknowledgement.
 - Amendments, replacement orders, and result correction workflows.
 - Department-specific SLAs, escalation and on-call routing.
 - Validated LIS, PACS, pharmacy and external clinical system integrations.
