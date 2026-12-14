@@ -97,7 +97,6 @@ export function SmartQueueWorkspace() {
   }, [loadAll]);
 
   const patientMap = useMemo(() => new Map(patients.map(x => [x.id, x])), [patients]);
-  const departmentMap = useMemo(() => new Map(departments.map(x => [x.id, x])), [departments]);
   const displayItems = useMemo<DisplayEntry[]>(() => items.map(entry => {
     const patient = patientMap.get(entry.patientId);
     return {
@@ -122,7 +121,6 @@ export function SmartQueueWorkspace() {
   }), [displayItems, department, status, priority, query]);
 
   const active = displayItems.find(x => x.id === selected);
-  const selectedDepartment = departments.find(x => x.id === department);
   const waiting = items.filter(x => ["WAITING", "CALLED", "PAUSED"].includes(x.statusCode)).length;
   const currentWaits = items.filter(x => ["WAITING", "CALLED"].includes(x.statusCode));
   const averageWait = Math.round(currentWaits.reduce((sum, x) => sum + x.waitingMinutes, 0) / Math.max(1, currentWaits.length));
@@ -135,14 +133,15 @@ export function SmartQueueWorkspace() {
       (b.priorityCode === "URGENT" ? 0 : b.priorityCode === "PRIORITY" ? 1 : 2) ||
       a.checkedInAtUtc.localeCompare(b.checkedInAtUtc))[0];
 
+  const activeId = active?.id;
   useEffect(() => {
-    if (!api || !active) { setEvents([]); return; }
+    if (!api || !activeId) { setEvents([]); return; }
     const controller = new AbortController();
-    void api.listEvents(active.id, controller.signal).then(setEvents).catch(() => {
+    void api.listEvents(activeId, controller.signal).then(setEvents).catch(() => {
       if (!controller.signal.aborted) setEvents([]);
     });
     return () => controller.abort();
-  }, [api, active?.id]);
+  }, [api, activeId]);
 
   const run = async (action: () => Promise<unknown>, success: string) => {
     setBusy(true);
@@ -176,14 +175,14 @@ export function SmartQueueWorkspace() {
       setToast("Select a department before calling the next patient.");
       return;
     }
+    let noWaitingPatient = false;
     void run(async () => {
       const called = await api.callNext(department);
-      if (!called) {
-        setToast("No waiting patient is available in this department.");
-        return;
-      }
+      if (!called) { noWaitingPatient = true; return; }
       setSelected(called.id);
-    }, "Next patient called. No public display or notification was sent.");
+    }, "Next patient called. No public display or notification was sent.").then(() => {
+      if (noWaitingPatient) setToast("No waiting patient is available in this department.");
+    });
   };
 
   const updateStatus = (entry: DisplayEntry, statusCode: QueueStatus) => {
