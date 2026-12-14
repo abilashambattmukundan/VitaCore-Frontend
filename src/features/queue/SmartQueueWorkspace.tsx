@@ -27,8 +27,13 @@ const visitTypes: { code: QueueVisitType; label: string }[] = [
 const statusClass = (value: string) => value.toLowerCase().replaceAll("_", "-");
 const getPatientName = (patient?: PatientSummary) =>
   patient ? [patient.preferredName || patient.givenName, patient.familyName].filter(Boolean).join(" ") : "Patient record";
-const createIdempotencyKey = () => globalThis.crypto?.randomUUID?.() ??
-  `queue-${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
+const createIdempotencyKey = () => {
+  try {
+    const key = globalThis.crypto?.randomUUID?.();
+    if (key) return key;
+  } catch { /* Fall back when the browser crypto provider is unavailable. */ }
+  return `queue-${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
+};
 
 export function SmartQueueWorkspace() {
   const auth = useAuth();
