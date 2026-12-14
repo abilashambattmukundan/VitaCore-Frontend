@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Plus, RefreshCw, ShieldAlert } from "lucide-react";
 import {
-  createMedicationSafetyApi, type AllergyStatement, type MedicationReconciliation,
+  createMedicationSafetyApi, type AllergyStatement, type AllergyReconciliation, type MedicationReconciliation,
   type MedicationStatement,
 } from "./providers/medication-safety-api";
 
@@ -19,7 +19,7 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
   const canVerifyAllergies = permissions.includes("ALLERGY.VERIFY");
   const canReconcile = permissions.includes("MEDICATION.RECONCILE");
   const [allergies, setAllergies] = useState<AllergyStatement[]>([]);
-  const [reconciliations, setReconciliations] = useState<MedicationReconciliation[]>([]);
+  const [allergyReviews, setAllergyReviews] = useState<AllergyReconciliation[]>([]);\n  const [reconciliations, setReconciliations] = useState<MedicationReconciliation[]>([]);
   const [statements, setStatements] = useState<MedicationStatement[]>([]);
   const [selectedReconciliationId, setSelectedReconciliationId] = useState("");
   const [substance, setSubstance] = useState("");
@@ -51,7 +51,7 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
     finally { setLoading(false); }
   }, [api, patientId, canReadAllergies, canReconcile]);
 
-  useEffect(() => { setAllergies([]); setReconciliations([]); setStatements([]); void load(); }, [load]);
+  useEffect(() => { setAllergies([]); setAllergyReviews([]); setReconciliations([]); setStatements([]); void load(); }, [load]);
 
   useEffect(() => {
     if (!selectedReconciliationId || !canReconcile) { setStatements([]); return; }
@@ -91,6 +91,23 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
           setSubstance(""); setReaction("");
         }, "Allergy statement recorded as unverified.")}><Plus size={14}/> Record allergy</button>
       </div>}
+      <div className="clinical-section">
+        <div className="clinical-section-title"><div><span className="clinical-kicker">EXPLICIT CLINICAL REVIEW</span><h3>Patient allergy history decision</h3></div></div>
+        <p className="clinical-form-hint">A verified negative allergy history must be recorded explicitly by an authorized reviewer. An empty allergy list remains UNKNOWN.</p>
+        <button disabled={busy} onClick={() => void run(async () => {
+          const row = await api.createAllergyReconciliation(patientId, { sourceCode: "CLINICIAN_INTERVIEW",
+            sourceReference: null, notes: null });
+          setAllergyReviews(current => [row, ...current]);
+        }, "Allergy reconciliation started.")}>Start allergy review</button>
+        <div className="clinical-record-list">{allergyReviews.map(review => <article key={review.id}>
+          <div className="clinical-encounter-top"><b>{review.sourceCode}</b><span className={"encounter-status " + review.statusCode.toLowerCase().replaceAll("_","-")}>{review.statusCode.replaceAll("_"," ")}</span></div>
+          <small>{new Date(review.recordedAtUtc).toLocaleString()} · version {review.version} · {review.reviewedByIdentityId ? "Reviewed by " + review.reviewedByIdentityId : "Awaiting authorized review"}</small>
+          {review.statusCode === "RECONCILIATION_REQUIRED" && canVerifyAllergies && <>
+            <button disabled={busy} onClick={() => void run(() => api.reviewAllergyReconciliation(patientId, review.id, "REVIEWED_NO_KNOWN_ALLERGIES"), "Reviewed no known allergies decision recorded.")}>Review: no known allergies</button>
+            <button disabled={busy} onClick={() => void run(() => api.reviewAllergyReconciliation(patientId, review.id, "ALLERGIES_RECORDED"), "Allergies recorded decision confirmed.")}>Review: allergies recorded</button>
+          </>}
+        </article>)}{!allergyReviews.length && <p className="clinical-empty">Allergy history status: UNKNOWN. Start a review; do not infer a negative history.</p>}</div>
+      </div>
       <div className="clinical-record-list">{allergies.map(item => <article key={item.id}>
         <div className="clinical-encounter-top"><b>{item.substanceDisplay}</b><span className={"encounter-status " + item.verificationStatusCode.toLowerCase().replaceAll("_","-")}>{item.verificationStatusCode.replaceAll("_"," ")}</span></div>
         <strong>{item.reaction} · {item.severityCode}</strong><small>{item.sourceCode} · {item.clinicalStatusCode} · recorded {new Date(item.recordedAtUtc).toLocaleString()}</small>
