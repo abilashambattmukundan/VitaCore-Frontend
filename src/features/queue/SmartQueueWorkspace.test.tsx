@@ -59,10 +59,16 @@ describe("SmartQueueWorkspace", () => {
     render(<SmartQueueWorkspace />);
     await screen.findAllByText("GM-001");
     fireEvent.click(screen.getByRole("button", { name: "Check in patient" }));
-    fireEvent.change(screen.getByLabelText("Patient"), { target: { value: patient.id } });
-    fireEvent.change(screen.getByLabelText("Department"), { target: { value: department.id } });
+    const patientSelect = screen.getByLabelText("Patient") as HTMLSelectElement;
+    const departmentSelect = screen.getByLabelText("Department") as HTMLSelectElement;
+    fireEvent.change(patientSelect, { target: { value: patient.id } });
+    fireEvent.change(departmentSelect, { target: { value: department.id } });
     fireEvent.change(screen.getByLabelText("Visit type"), { target: { value: "FOLLOW_UP" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create queue token" }));
+    expect(patientSelect.value).toBe(patient.id);
+    expect(departmentSelect.value).toBe(department.id);
+    const createButton = screen.getByRole("button", { name: "Create queue token" });
+    await waitFor(() => expect(createButton).toBeEnabled());
+    fireEvent.click(createButton);
     await waitFor(() => expect(mocks.api.checkIn).toHaveBeenCalledWith({
       patientId: patient.id, departmentId: department.id, visitTypeCode: "FOLLOW_UP",
     }, expect.any(String)));
@@ -70,7 +76,7 @@ describe("SmartQueueWorkspace", () => {
 
   it("calls the next patient only after a department is selected", async () => {
     render(<SmartQueueWorkspace />);
-    await screen.findByText("GM-001");
+    await screen.findAllByText("GM-001");
     const departmentFilter = screen.getByDisplayValue("All departments");
     fireEvent.change(departmentFilter, { target: { value: department.id } });
     fireEvent.click(screen.getByRole("button", { name: "Call next patient" }));
