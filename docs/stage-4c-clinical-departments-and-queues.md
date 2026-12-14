@@ -32,6 +32,6 @@ Department membership is bound to organization, branch, department and active ex
 ## Remaining work
 
 - Department-owned clinical interpretation/sign-off lifecycle beyond the implemented operational receipt acknowledgement.
-- Amendments, replacement orders, and result correction workflows.
+- Department-owned clinical interpretation/sign-off and replacement-chain navigation beyond the current operational workflows.
 - Department-specific SLAs, escalation and on-call routing.
 - Validated LIS, PACS, pharmacy and external clinical system integrations.
