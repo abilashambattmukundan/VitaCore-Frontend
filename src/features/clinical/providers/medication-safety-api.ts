@@ -47,6 +47,8 @@ export function createMedicationSafetyApi(context: MedicationSafetyContext) {
     }) => post<AllergyStatement>(patientPath(patientId, "allergies"), input),
     verifyAllergy: (patientId: string, allergyId: string) =>
       post<AllergyStatement>(patientPath(patientId, `allergies/${encodeURIComponent(allergyId)}/verify`), {}),
+    enterAllergyInError: (patientId: string, allergyId: string, reason: string) =>
+      post<AllergyStatement>(patientPath(patientId, `allergies/${encodeURIComponent(allergyId)}/entered-in-error`), { reason }),
     listAllergyReconciliations: async (patientId: string) =>
       (await get<{ items: AllergyReconciliation[]; currentStatus: string }>(
         patientPath(patientId, "allergy-reconciliation"))).items,
