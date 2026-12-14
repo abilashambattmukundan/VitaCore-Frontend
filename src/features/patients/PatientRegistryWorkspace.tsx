@@ -57,7 +57,10 @@ export function PatientRegistryWorkspace() {
   const [familyNameInput, setFamilyNameInput] = useState("");
   const [familyPatientId, setFamilyPatientId] = useState("");
   const [relationshipCode, setRelationshipCode] = useState("SELF");
-  const [isPrimaryContact, setIsPrimaryContact] = useState(true);\n  const [familyMemberPatientId, setFamilyMemberPatientId] = useState("");\n  const [familyMemberRelationship, setFamilyMemberRelationship] = useState("CHILD");\n  const [familyMemberPrimary, setFamilyMemberPrimary] = useState(false);
+  const [isPrimaryContact, setIsPrimaryContact] = useState(true);
+  const [familyMemberPatientId, setFamilyMemberPatientId] = useState("");
+  const [familyMemberRelationship, setFamilyMemberRelationship] = useState("CHILD");
+  const [familyMemberPrimary, setFamilyMemberPrimary] = useState(false);
   const [consentScope, setConsentScope] = useState("CLINICAL_RECORD");
   const [consentPurpose, setConsentPurpose] = useState("DIRECT_CARE");
   const [evidenceReference, setEvidenceReference] = useState("");
