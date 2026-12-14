@@ -18,7 +18,8 @@ Premium, configurable healthcare operating system frontend.
 - Admission & Bed Management workspace with ward/bed inventory, derived occupancy metrics, admission creation, bed transfers, discharge-pending workflow and housekeeping readiness transitions.
 - Laboratory & Diagnostics workspace with test catalogue, lab order creation, specimen collection and processing states, unverified result entry, local verification and report previews.
 - Radiology & Imaging workspace with imaging requests, X-ray/CT/MRI/ultrasound modalities, local scheduling, acquisition tracking, report drafts, radiologist verification controls and study-status worklists.
-- Pharmacy & Medication Management workspace with a sample formulary, batch-level stock inventory, expiry/reorder alerts, medication-request review, local stock movements and movement history.\n- Billing & Insurance workspace with itemised patient invoices, estimates, partial-payment balances, local payment/refund entries, individual and family insurance policy views, claim lifecycle previews, preauthorisation references and revenue/claims reporting.
+- Pharmacy & Medication Management workspace with a sample formulary, batch-level stock inventory, expiry/reorder alerts, medication-request review, local stock movements and movement history.
+- Billing & Insurance workspace with itemised patient invoices, estimates, partial-payment balances, local payment/refund entries, individual and family insurance policy views, claim lifecycle previews, preauthorisation references and revenue/claims reporting.
 - Demonstration data is isolated from feature UI and must be replaced by API providers before production.
 
 ## Product principles
