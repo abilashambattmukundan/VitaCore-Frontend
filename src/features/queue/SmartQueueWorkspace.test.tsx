@@ -48,8 +48,8 @@ describe("SmartQueueWorkspace", () => {
 
   it("loads live queue data without sample or preview records", async () => {
     render(<SmartQueueWorkspace />);
-    expect(await screen.findByText("GM-001")).toBeInTheDocument();
-    expect(screen.getByText("Mira Das")).toBeInTheDocument();
+    expect((await screen.findAllByText("GM-001")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Mira Das")).length).toBeGreaterThan(0);
     expect(screen.queryByText(/fictional|preview data|sample data/i)).not.toBeInTheDocument();
     expect(mocks.api.listEntries).toHaveBeenCalled();
     expect(mocks.api.listDepartments).toHaveBeenCalled();
@@ -57,7 +57,7 @@ describe("SmartQueueWorkspace", () => {
 
   it("creates a walk-in token with an idempotency key", async () => {
     render(<SmartQueueWorkspace />);
-    await screen.findByText("GM-001");
+    await screen.findAllByText("GM-001");
     fireEvent.click(screen.getByRole("button", { name: "Check in patient" }));
     fireEvent.change(screen.getByLabelText("Patient"), { target: { value: patient.id } });
     fireEvent.change(screen.getByLabelText("Department"), { target: { value: department.id } });
