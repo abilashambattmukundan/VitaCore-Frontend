@@ -40,11 +40,12 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
     if (!patientId) return;
     setLoading(true); setError("");
     try {
-      const [allergyRows, reconciliationRows] = await Promise.all([
+      const [allergyRows, allergyReviewRows, reconciliationRows] = await Promise.all([
         canReadAllergies ? api.listAllergies(patientId) : Promise.resolve([]),
+        canReadAllergies ? api.listAllergyReconciliations(patientId) : Promise.resolve([]),
         canReconcile ? api.listReconciliations(patientId) : Promise.resolve([]),
       ]);
-      setAllergies(allergyRows); setReconciliations(reconciliationRows);
+      setAllergies(allergyRows); setAllergyReviews(allergyReviewRows); setReconciliations(reconciliationRows);
       setSelectedReconciliationId(current => reconciliationRows.some(x => x.id === current)
         ? current : reconciliationRows[0]?.id ?? "");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load patient medication safety records."); }
