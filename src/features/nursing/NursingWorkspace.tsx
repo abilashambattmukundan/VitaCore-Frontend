@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, Check, ChevronRight, ClipboardCheck, Clock3, FileText, HeartPulse, Plus, Search, ShieldAlert, Users, X } from "lucide-react";
+import { Activity, AlertTriangle, Check, ChevronRight, ClipboardCheck, Clock3, HeartPulse, Plus, Search, ShieldAlert, Users, X } from "lucide-react";
 import { careTasks, handovers, nursingPatients, nursingShifts, observations, type CareEscalation, type CareTask, type CareTaskStatus, type Observation } from "../../demo/nursing-catalog";
 
 type View="My patients"|"Care tasks"|"Observations"|"Shift handover";
-const priorities=["Routine","High","Urgent"] as const;
 export function NursingWorkspace(){
  const [tasks,setTasks]=useState<CareTask[]>(careTasks);
  const [vitals,setVitals]=useState<Observation[]>(observations);
