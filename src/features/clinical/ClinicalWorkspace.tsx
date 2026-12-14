@@ -7,8 +7,9 @@ import {
   type ClinicalDiagnosis, type ClinicalMedicationPlan,
 } from "./providers/clinical-api";
 import { createClinicalOrdersApi, type ClinicalOrder, type ClinicalOrderCategory } from "./providers/clinical-orders-api";
+import { PatientMedicationSafetyPanel } from "./PatientMedicationSafetyPanel";
 
-type Panel = "overview" | "notes" | "observations" | "diagnoses" | "orders" | "medications";
+type Panel = "overview" | "notes" | "observations" | "diagnoses" | "orders" | "medications" | "safety";
 const dateLabel = (value: string) => new Date(value).toLocaleString();
 
 export function ClinicalWorkspace() {
@@ -173,8 +174,9 @@ export function ClinicalWorkspace() {
             <span className={"encounter-status large " + selected.statusCode.toLowerCase().replace("_", "-")}>{selected.statusCode.replace("_", " ")}</span>
           </div>
           <div className="clinical-context-grid"><div><span>Reason</span><b>{selected.reason}</b></div><div><span>Encounter</span><b>{selected.encounterNumber}</b></div><div><span>Branch</span><b>{auth.selectedBranch?.name}</b></div></div>
-          <nav className="clinical-tabs">{(["overview","notes","observations","diagnoses","orders","medications"] as Panel[]).map(item =>
-            <button key={item} className={panel === item ? "active" : ""} onClick={() => setPanel(item)}>{item === "overview" ? "Overview" : item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
+          <nav className="clinical-tabs">{(["overview","notes","observations","diagnoses","orders","medications", ...(permissions.some(x => ["ALLERGY.READ","ALLERGY.MANAGE","ALLERGY.VERIFY","MEDICATION.RECONCILE"].includes(x)) ? ["safety" as Panel] : [])] as Panel[]).map(item =>
+            <button key={item} className={panel === item ? "active" : ""} onClick={() => setPanel(item)}>{item === "overview" ? "Overview" : item === "safety" ? "Allergies & medicines" : item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
+          {panel === "safety" && selected && <PatientMedicationSafetyPanel organizationId={organizationId} branchId={branchId} patientId={selected.patientId} permissions={permissions}/>}
           {panel === "overview" && <section className="clinical-section"><div className="clinical-section-title"><div><span className="clinical-kicker">LONGITUDINAL ENCOUNTER</span><h3>Clinical record summary</h3></div></div>
             <div className="clinical-summary-grid"><div><Activity size={16}/><b>{observations.length}</b><span>Observations</span></div><div><FileText size={16}/><b>{notes.length}</b><span>Clinical notes</span></div><div><ClipboardList size={16}/><b>{diagnoses.length}</b><span>Diagnoses</span></div><div><HeartPulse size={16}/><b>{medications.length}</b><span>Medication plans</span></div><div><ClipboardList size={16}/><b>{orders.length}</b><span>Clinical orders</span></div></div>
             <p className="clinical-form-hint">All clinical entries are linked to this encounter. Corrections should be made through a governed amendment workflow; hard deletion is not exposed.</p>
