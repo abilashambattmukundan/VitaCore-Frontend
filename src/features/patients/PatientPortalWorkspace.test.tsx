@@ -10,15 +10,15 @@ describe("patient portal preview", () => {
   });
   it("switches the selected family profile and filters its records", () => {
     render(<PatientPortalWorkspace />);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "VC-1002" } });
+    fireEvent.change(screen.getAllByRole("combobox")[0], { target: { value: "VC-1002" } });
     expect(screen.getByRole("heading", { name: /Welcome back, Sophie/i })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Health records/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Health records/i })[0]);
     expect(screen.getByText("Dental imaging report")).toBeInTheDocument();
     expect(screen.queryByText("Outpatient visit summary")).not.toBeInTheDocument();
   });
   it("keeps consent controls explicitly labelled as local preview preferences", () => {
     render(<PatientPortalWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: /Insurance & consent/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Insurance & consent/i })[0]);
     const toggle = screen.getByRole("switch", { name: /Toggle Care team access preview preference/i });
     expect(toggle).toHaveAttribute("aria-checked", "true");
     fireEvent.click(toggle);
@@ -27,14 +27,14 @@ describe("patient portal preview", () => {
   });
   it("creates only a local appointment request and makes the limitation clear", () => {
     render(<PatientPortalWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: /Request appointment/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Request appointment/i })[0]);
     fireEvent.click(screen.getByRole("button", { name: /Submit local request/i }));
     expect(screen.getByText(/Appointment request saved locally/i)).toBeInTheDocument();
     expect(screen.getByText(/no slot was reserved or clinic notified/i)).toBeInTheDocument();
   });
   it("saves message drafts locally and states they are not delivered", () => {
     render(<PatientPortalWorkspace />);
-    fireEvent.click(screen.getByRole("button", { name: /Messages/i }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Messages/i })[0]);
     fireEvent.click(screen.getByRole("button", { name: /New message/i }));
     fireEvent.change(screen.getByPlaceholderText("Message subject"), { target: { value: "Follow-up question" } });
     fireEvent.change(screen.getByPlaceholderText(/Do not include real health/i), { target: { value: "Please contact me." } });
