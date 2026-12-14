@@ -14,7 +14,7 @@ export type AllergyReconciliation = {
   reviewedAtUtc: string | null; version: number;
 };
 export type MedicationReconciliation = {
-  id: string; patientId: string; statusCode: "UNKNOWN" | "RECONCILIATION_REQUIRED" | "REVIEWED";
+  id: string; patientId: string; statusCode: "UNKNOWN" | "RECONCILIATION_REQUIRED" | "REVIEWED_NO_CURRENT_MEDICATION" | "MEDICATIONS_RECORDED";
   sourceCode: string; sourceReference: string | null; notes: string | null;
   recordedByIdentityId: string; reviewedByIdentityId: string | null; reconciledAtUtc: string;
   reviewedAtUtc: string | null; version: number;
@@ -64,9 +64,10 @@ export function createMedicationSafetyApi(context: MedicationSafetyContext) {
       statusCode: "UNKNOWN" | "RECONCILIATION_REQUIRED"; sourceCode: string;
       sourceReference: string | null; notes: string | null;
     }) => post<MedicationReconciliation>(patientPath(patientId, "medication-reconciliation"), input),
-    reviewReconciliation: (patientId: string, reconciliationId: string) =>
+    reviewReconciliation: (patientId: string, reconciliationId: string,
+      decisionCode: "REVIEWED_NO_CURRENT_MEDICATION" | "MEDICATIONS_RECORDED") =>
       post<MedicationReconciliation>(patientPath(patientId,
-        `medication-reconciliation/${encodeURIComponent(reconciliationId)}/review`), {}),
+        `medication-reconciliation/${encodeURIComponent(reconciliationId)}/review`), { decisionCode }),
     listStatements: (patientId: string, reconciliationId: string) =>
       get<MedicationStatement[]>(patientPath(patientId,
         `medication-reconciliation/${encodeURIComponent(reconciliationId)}/statements`)),
