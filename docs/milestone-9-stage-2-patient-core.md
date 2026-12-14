@@ -14,7 +14,7 @@
 - Added the authenticated Patient registry workspace.
 - Added branch-scoped patient directory and search.
 - Added patient registration with MRN, given/family name, date of birth and optional preferred name/contact details.
-- Added family group directory and create-family-with-first-member workflow.
+- Added family group directory, create-family-with-first-member workflow and additional patient linking to an existing family.
 - Added patient consent history, grant and revoke actions.
 - Added permission-aware presentation and explicit organization/branch context requirements.
 - Added loading, empty, error, success and refresh states.
@@ -47,4 +47,19 @@ The API client attaches the Entra bearer token and selected organization/branch 
 
 ## Validation
 
-CI results and validated commit SHAs are recorded in this document after the workflow runs complete.
+**Frontend validated head:** `3d9415173b5e98d5fe3ad95184cb52b90592f7cd`
+- **20 test files / 71 tests passed**
+- ESLint with zero warnings passed.
+- Strict TypeScript passed.
+- Production build passed.
+- [Frontend push CI](https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49390628490)
+- [Frontend PR CI](https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49390642744)
+
+**Backend validated head:** `fdb81f3509ee4f6ed05db8cbd4e129c85f7d03ff`
+- .NET build passed.
+- **23 tests passed**.
+- EF migration discovery, idempotent SQL generation and ephemeral PostgreSQL migration passed.
+- [Backend push CI](https://github.com/abilashambattmukundan/VitaCore-backend/actions/runs/49389653146)
+- [Backend PR CI](https://github.com/abilashambattmukundan/VitaCore-backend/actions/runs/49389665166)
+
+The PRs remain draft and unmerged. Real deployment still requires environment-specific Entra configuration, production origins and secrets; no patient or clinical production deployment has been performed.
