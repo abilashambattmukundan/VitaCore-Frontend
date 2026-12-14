@@ -118,7 +118,7 @@ export function AdmissionWorkspace() {
   }), [beds, activeAdmissionByBed, patientMap, wardMap, canReadPatientDetails]);
   const displayAdmissions = useMemo<DisplayAdmission[]>(() => admissions.map(admission => ({
     ...admission,
-    patientName: patientName(patientMap.get(admission.patientId)),
+    patientName: canReadPatientDetails ? patientName(patientMap.get(admission.patientId)) : "Patient record",
     wardName: wardMap.get(admission.wardId)?.displayName ?? "Ward unavailable",
     statusLabel: admissionLabels[admission.statusCode],
   })), [admissions, patientMap, wardMap, canReadPatientDetails]);
