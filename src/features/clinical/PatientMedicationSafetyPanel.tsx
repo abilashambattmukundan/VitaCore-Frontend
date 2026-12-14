@@ -71,6 +71,7 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
   }
 
   const selectedReconciliation = reconciliations.find(x => x.id === selectedReconciliationId) ?? null;
+  const hasOpenAllergyReview = allergyReviews[0]?.statusCode === "RECONCILIATION_REQUIRED";
   if (!canReadAllergies && !canReconcile) return <section className="clinical-section"><div className="clinical-safety"><ShieldAlert size={16}/> Your account does not have permission to view allergy or medication reconciliation records.</div></section>;
 
   return <section className="clinical-section clinical-form">
@@ -96,7 +97,7 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
       <div className="clinical-section">
         <div className="clinical-section-title"><div><span className="clinical-kicker">EXPLICIT CLINICAL REVIEW</span><h3>Patient allergy history decision</h3></div></div>
         <p className="clinical-form-hint">A verified negative allergy history must be recorded explicitly by an authorized reviewer. An empty allergy list remains UNKNOWN.</p>
-        {canManageAllergies && <button disabled={busy} onClick={() => void run(async () => {
+        {canManageAllergies && !hasOpenAllergyReview && <button disabled={busy} onClick={() => void run(async () => {
           await api.createAllergyReconciliation(patientId, { sourceCode: "CLINICIAN_INTERVIEW",
             sourceReference: null, notes: null });
         }, "Allergy reconciliation started.")}>Start allergy review</button>}
