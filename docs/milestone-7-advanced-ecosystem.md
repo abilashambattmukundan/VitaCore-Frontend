@@ -10,5 +10,13 @@
 ## Backend boundary
 The backend repository currently exposes only its README at main. No verified API contracts exist for these workstreams. No endpoints have been invented or connected. All records and actions are fictional frontend previews.
 
-## Validation gate
-Run the complete Vitest suite, ESLint with zero warnings, strict TypeScript and production build in CI. Do not mark M7 validated until workflow results are reviewed.
+## Validation — final M7 implementation
+- **18 test files, 61 tests passed**.
+- ESLint passed with `--max-warnings=0`.
+- Strict TypeScript check passed (`tsc -b --pretty`).
+- Production build passed (`vite build`; 1,824 modules transformed).
+- Push validation run #49383367700: https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49383367700 — successful.
+- Pull-request validation run #49383381427: https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49383381427 — successful.
+- Validated implementation head: `f319a7649daf2ebaf58891cb0b13e7974e02ac40`.
+
+The full frontend milestone M7 is complete. Backend integration remains a separately gated production-readiness activity because no verified backend contracts are currently available.
