@@ -1,5 +1,5 @@
 import {useMemo,useState} from "react";
-import {Activity,Check,ChevronRight,Clock3,Pause,Play,Plus,Radio,Search,Ticket,UserCheck,Volume2,X} from "lucide-react";
+import {Activity,Check,ChevronRight,Clock3,Pause,Play,Plus,Radio,Search,ShieldAlert,Ticket,UserCheck,Volume2,X} from "lucide-react";
 import {initialQueue,queueDepartments,type QueueEntry,type QueuePriority,type QueueStatus} from "./providers/queue-provider";
 
 const statuses:QueueStatus[]=["Checked in","Waiting","Called","In consultation","Paused","Completed","Cancelled"];

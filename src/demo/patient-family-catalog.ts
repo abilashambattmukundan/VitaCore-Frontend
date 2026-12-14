@@ -1,4 +1,4 @@
-type FamilyMember = {
+export type FamilyMember = {
   id: string;
   initials: string;
   name: string;
