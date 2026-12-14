@@ -3,7 +3,7 @@ import type { AccountInfo, AuthenticationResult } from "@azure/msal-browser";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { AuthContext } from "./auth-context";
-import type { AuthContextValue, IdentityMeResponse } from "./auth-context";
+import type { AuthContextValue, AuthStatus, IdentityMeResponse } from "./auth-context";
 import { apiGet, clearApiRequestContext, configureApiRequestContext } from "../../app/api/api-client";
 
 const clientId = import.meta.env.VITE_ENTRA_CLIENT_ID?.trim() ?? "";

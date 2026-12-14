@@ -149,6 +149,7 @@ function AuthenticatedApp({ auth }: { auth: AuthContextValue }) {
       <div className="brand-lockup"><div className="brand-mark"><HeartPulse size={21}/></div><div><strong>HuNova <span>VitaCore</span></strong><small>HEALTHCARE INTELLIGENCE</small></div><button className="icon-button sidebar-close" aria-label="Close menu" onClick={()=>setSidebarOpen(false)}><X size={18}/></button></div>
       <div className="tenant-card"><div className="tenant-avatar">{auth.selectedOrganization?.name.slice(0,2).toUpperCase() ?? "VC"}</div><div className="tenant-context">
         <select aria-label="Select organization" value={auth.selectedOrganization?.organizationId ?? ""} onChange={event=>auth.selectOrganization(event.target.value)}>
+          <option value="" disabled>Select organization</option>
           {auth.identity?.organizations.map(org=><option key={org.organizationId} value={org.organizationId}>{org.name}</option>)}
         </select>
         <select className="branch-select" aria-label="Select branch" value={auth.selectedBranch?.branchId ?? ""} onChange={event=>auth.selectBranch(event.target.value)}>

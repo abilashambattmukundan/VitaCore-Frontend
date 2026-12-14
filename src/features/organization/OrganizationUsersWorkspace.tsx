@@ -21,10 +21,11 @@ export function OrganizationUsersWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const organizationId = selectedOrganization?.organizationId ?? "";
+  const canRead = selectedOrganization?.permissions.includes("IDENTITY.USER_READ") || selectedOrganization?.permissions.includes("IDENTITY.USER_MANAGE") || false;
   const canManage = selectedOrganization?.permissions.includes("IDENTITY.USER_MANAGE") ?? false;
 
   const load = useCallback(async (signal?: AbortSignal) => {
-    if (!organizationId) return;
+    if (!organizationId || !canRead) { setLoading(false); return; }
     setLoading(true); setError(null);
     try {
       const [rows, roleRows] = await Promise.all([
@@ -38,7 +39,7 @@ export function OrganizationUsersWorkspace() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [organizationId]);
+  }, [organizationId, canRead]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -89,6 +90,7 @@ export function OrganizationUsersWorkspace() {
   }
 
   if (!selectedOrganization) return <div className="org-users-page"><div className="org-users-empty">Select an organization to manage its users.</div></div>;
+  if (!canRead) return <div className="org-users-page"><div className="org-users-error" role="alert">You do not have permission to view organization memberships.</div></div>;
 
   return <div className="org-users-page">
     <header className="org-users-heading">
