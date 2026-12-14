@@ -9,6 +9,8 @@ import {
 import { appointments, departmentStats, notifications, queue, serviceModules } from "../demo/dashboard";
 import { MetricCard } from "../components/dashboard/MetricCard";
 import { Panel } from "../components/ui/Panel";
+import { PatientFamilyWorkspace } from "../features/patients/PatientFamilyWorkspace";
+import "../features/patients/patient-family.css";
 
 const navigation = [
   { label: "Overview", icon: LayoutDashboard },
@@ -56,7 +58,7 @@ export default function App() {
         <div className="topbar-actions"><label className="search-box"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search workspace..." aria-label="Search navigation"/><kbd>⌘ K</kbd></label><button className="icon-button theme-toggle" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
         <div className="notification-wrap"><button className="icon-button notification-button" aria-label="Notifications" onClick={()=>setNoticeOpen(!noticeOpen)}><Bell size={18}/><i/></button>{noticeOpen&&<div className="notification-popover"><strong>Notifications</strong>{notifications.map(item=><div className="notice-item" key={item.title}><b>{item.title}</b><span>{item.detail}</span></div>)}</div>}</div><div className="topbar-date"><CalendarDays size={15}/> Monday, 14 Dec</div></div>
       </header>
-      <div className="page-content">
+      {active === "Patients & families" ? <PatientFamilyWorkspace /> : <div className="page-content">
         <section className="welcome-row"><div><div className="eyebrow"><span className="live-pulse"/> LIVE HOSPITAL OVERVIEW <span className="eyebrow-divider"/> MONDAY, 14 DECEMBER 2026</div><h1>Good morning, Alex <span className="wave">✳</span></h1><p>Here’s what’s happening across your hospital today.</p></div><div className="welcome-actions"><button className="button button-quiet"><Command size={15}/> Quick actions</button><button className="button button-primary"><CalendarDays size={16}/> View schedule</button></div></section>
         <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><span/> YOUR HOSPITAL, IN SYNC</div><h2>Care moves better<br/>when everything <em>connects.</em></h2><p>One clear view of your people, patients and operations — so your team can focus on what matters most.</p><button className="hero-link" onClick={()=>setActive("Hospital insights")}>Explore hospital insights <ArrowUpRight size={16}/></button></div>
           <div className="hero-visual" aria-hidden="true"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="hero-core"><HeartPulse size={49}/><span>V</span></div><div className="float-chip chip-one"><Activity size={15}/><span><b>Care activity</b><small>Live monitoring</small></span><i/></div><div className="float-chip chip-two"><ShieldCheck size={15}/><span><b>Systems secure</b><small>All services online</small></span></div><div className="float-chip chip-three"><Users size={15}/><span><b>Connected care</b><small>Across departments</small></span></div></div>
@@ -76,7 +78,7 @@ export default function App() {
           <Panel><div className="panel-heading"><div><span className="section-kicker">CONNECTED SERVICES</span><h3>Hospital modules</h3><p>Your operational ecosystem</p></div><button className="text-action" onClick={()=>setActive("All modules")}>All modules <ArrowUpRight size={14}/></button></div><div className="module-grid">{serviceModules.map(module=><button key={module.name} className="module-tile" onClick={()=>setActive(module.name)}><span className={`module-icon module-${module.tone}`}>{module.icon}</span><span><b>{module.name}</b><small>{module.meta}</small></span><ChevronRight size={14}/></button>)}</div></Panel>
         </section>
         <footer className="app-footer"><span>© 2026 HuNova VitaCore</span><span>Connected care, thoughtfully delivered.</span><span><i/> All systems operational</span></footer>
-      </div>
+      </div>}
     </main>
   </div>;
 }
