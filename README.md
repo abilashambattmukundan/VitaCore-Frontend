@@ -16,6 +16,7 @@ Premium, configurable healthcare operating system frontend.
 - Clinical Workspace with encounter search and status filters, patient context, vitals, allergies, history, consultation-note drafts, diagnosis fields, treatment-plan and medication-record previews, follow-up fields and local encounter creation.
 - Nursing & Care Team workspace with patient assignments, acuity labels, care-task tracking, observation entries, shift-handover drafts and a local escalation log.
 - Admission & Bed Management workspace with ward/bed inventory, derived occupancy metrics, admission creation, bed transfers, discharge-pending workflow and housekeeping readiness transitions.
+- Laboratory & Diagnostics workspace with test catalogue, lab order creation, specimen collection and processing states, unverified result entry, local verification and report previews.
 - Demonstration data is isolated from feature UI and must be replaced by API providers before production.
 
 ## Product principles
