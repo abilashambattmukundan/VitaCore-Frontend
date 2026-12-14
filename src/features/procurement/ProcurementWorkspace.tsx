@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, PackageCheck, Search, ShieldAlert, Truck } from "lucide-react";
 import { requisitions, vendors } from "./providers/procurement-provider";
 type Props={onNavigate:(page:string)=>void};
