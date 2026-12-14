@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import {AlertTriangle,ArrowDownToLine,ArrowUpFromLine,Check,ClipboardCheck,Package,Plus,Search,ShieldAlert,ShieldCheck,X} from "lucide-react";
-import {initialMedications,initialMedicationOrders,initialStockMovements,type Medication,type MedicationOrder,type MedicationStatus,type StockMovement} from "../../demo/pharmacy-catalog";
+import {initialMedications,initialMedicationOrders,initialStockMovements,type Medication,type MedicationOrder,type MedicationStatus,type StockMovement} from "./providers/pharmacy-provider";
 
 type Tab="Inventory"|"Prescription review"|"Stock movements"|"Formulary";
 type Role="Pharmacist"|"Pharmacy technician"|"Inventory manager";

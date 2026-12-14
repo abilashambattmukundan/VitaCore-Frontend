@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Activity, AlertCircle, CalendarClock, Check, ChevronRight, ClipboardList, FileText, HeartPulse, Plus, Search, ShieldAlert, Stethoscope, X } from "lucide-react";
-import { clinicalEncounters, clinicalTemplates, type ClinicalEncounter, type EncounterStatus } from "../../demo/clinical-catalog";
+import { clinicalEncounters, clinicalTemplates, type ClinicalEncounter, type EncounterStatus } from "./providers/clinical-provider";
 
 type Tab = "Overview" | "Clinical notes" | "Treatment & follow-up";
 export function ClinicalWorkspace() {

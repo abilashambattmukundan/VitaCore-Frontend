@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity, ArrowUpRight, Bell, CalendarDays, ChevronDown,
   ChevronRight, CircleHelp, ClipboardList, Command, CreditCard,
   FileText, FlaskConical, HeartPulse, LayoutDashboard, Menu, Moon,
-  Search, ShieldCheck, Sun, Users, X, Pill, ScanLine, Stethoscope,
+  Search, ShieldCheck, ShieldAlert, Sun, Users, X, Pill, ScanLine, Stethoscope, Link2,
   BedDouble, Settings2,
 } from "lucide-react";
-import { appointments, departmentStats, notifications, queue, serviceModules } from "../demo/dashboard";
+import { appointments, departmentStats, notifications, queue, serviceModules } from "./providers/dashboard-provider";
 import { MetricCard } from "../components/dashboard/MetricCard";
 import { Panel } from "../components/ui/Panel";
 import { PatientFamilyWorkspace } from "../features/patients/PatientFamilyWorkspace";
@@ -28,6 +28,21 @@ import "../features/radiology/radiology-workspace.css";
 import { PharmacyWorkspace } from "../features/pharmacy/PharmacyWorkspace";
 import { BillingWorkspace } from "../features/billing/BillingWorkspace";
 import { WorkforceWorkspace } from "../features/workforce/WorkforceWorkspace";
+import { SmartQueueWorkspace } from "../features/queue/SmartQueueWorkspace";
+import "../features/queue/smart-queue.css";
+import { SentinelSecurityWorkspace } from "../features/security/SentinelSecurityWorkspace";
+import "../features/security/sentinel-security.css";
+import { PlatformWorkspace } from "../features/platform/PlatformWorkspace";
+import "../features/platform/platform-workspace.css";
+import { useInstallPrompt } from "../pwa/useInstallPrompt";
+import { CareIntelligenceWorkspace } from "../features/intelligence/CareIntelligenceWorkspace";
+import "../features/intelligence/care-intelligence.css";
+import { IntegrationHubWorkspace } from "../features/integrations/IntegrationHubWorkspace";
+import { PatientSafetyWorkspace } from "../features/safety/PatientSafetyWorkspace";
+import { PatientPortalWorkspace } from "../features/patients/PatientPortalWorkspace";
+import "../features/patients/patient-portal.css";
+import "../features/safety/patient-safety.css";
+import "../features/integrations/integration-hub.css";
 import { MedicalRecordsWorkspace } from "../features/medical-records/MedicalRecordsWorkspace";
 import "../features/medical-records/medical-records-workspace.css";
 import "../features/workforce/workforce-workspace.css";
@@ -37,9 +52,11 @@ import "../features/pharmacy/pharmacy-workspace.css";
 const navigation = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Patients & families", icon: Users },
+  { label: "Patient Portal", icon: HeartPulse },
   { label: "Appointments", icon: CalendarDays },
   { label: "Clinical workspace", icon: Stethoscope },
   { label: "Nursing & care team", icon: HeartPulse },
+  { label: "Patient safety", icon: ShieldAlert },
   { label: "Smart queue", icon: Activity },
   { label: "Admission & beds", icon: BedDouble },
   { label: "Laboratory", icon: FlaskConical },
@@ -52,9 +69,25 @@ const navigation = [
 
 export default function App() {
   const [dark,setDark] = useState(false);
+  const {canInstall,installed,install} = useInstallPrompt();
   const [sidebarOpen,setSidebarOpen] = useState(false);
   const [active,setActive] = useState("Overview");
   const [search,setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+      if (event.key === "Escape") {
+        setSearch("");
+        searchRef.current?.blur();
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
   const [noticeOpen,setNoticeOpen] = useState(false);
   const [profileOpen,setProfileOpen] = useState(false);
   const filteredNavigation = navigation.filter(item => item.label.toLowerCase().includes(search.toLowerCase()));
@@ -66,29 +99,31 @@ export default function App() {
       <div className="brand-lockup"><div className="brand-mark"><HeartPulse size={21}/></div><div><strong>HuNova <span>VitaCore</span></strong><small>HEALTHCARE INTELLIGENCE</small></div><button className="icon-button sidebar-close" aria-label="Close menu" onClick={()=>setSidebarOpen(false)}><X size={18}/></button></div>
       <div className="tenant-card"><div className="tenant-avatar">NH</div><div className="tenant-copy"><strong>Northstar Health</strong><span>Multispecialty · Kerala</span></div><ChevronDown size={15}/></div>
       <div className="nav-label">WORKSPACE</div>
-      <nav className="side-nav" aria-label="Main navigation">{filteredNavigation.map(item=>{const Icon=item.icon;return <button key={item.label} className={active===item.label?"nav-item nav-active":"nav-item"} onClick={()=>{setActive(item.label);setSidebarOpen(false)}}><Icon size={17}/><span>{item.label}</span>{item.label==="Smart queue"&&<i className="nav-count">12</i>}</button>})}</nav>
+      <nav className="side-nav" aria-label="Main navigation">{filteredNavigation.map(item=>{const Icon=item.icon;return <button key={item.label} className={active===item.label?"nav-item nav-active":"nav-item"} onClick={()=>{setActive(item.label);setSidebarOpen(false)}}><Icon size={17}/><span>{item.label}</span>{item.label==="Smart queue"&&}</button>})}</nav>
       <div className="nav-label secondary-label">PLATFORM</div>
-      <button className="nav-item" onClick={()=>setActive("Configuration Studio")}><Settings2 size={17}/><span>Configuration Studio</span></button>
-      <button className="nav-item" onClick={()=>setActive("Sentinel Security")}><ShieldCheck size={17}/><span>Sentinel Security</span><i className="status-dot"/></button>
+      <button className={active==="Configuration Studio"?"nav-item nav-active":"nav-item"} onClick={()=>setActive("Configuration Studio")}><Settings2 size={17}/><span>Configuration Studio</span></button>
+      <button className={active==="Sentinel Security"?"nav-item nav-active":"nav-item"} onClick={()=>setActive("Sentinel Security")}><ShieldCheck size={17}/><span>Sentinel Security</span><i className="status-dot"/></button>
+      <button className={active==="Care Intelligence"?"nav-item nav-active":"nav-item"} onClick={()=>setActive("Care Intelligence")}><Activity size={17}/><span>Care Intelligence</span></button>
+      <button className={active==="Integration Hub"?"nav-item nav-active":"nav-item"} onClick={()=>setActive("Integration Hub")}><Link2 size={17}/><span>Integration Hub</span></button>
       <div className="sidebar-bottom">
         <div className="support-card"><div className="support-icon"><CircleHelp size={17}/></div><div><strong>Need a hand?</strong><span>Visit VitaCore support</span></div><ChevronRight size={15}/></div>
         <div className="profile-row" onClick={()=>setProfileOpen(!profileOpen)} role="button" tabIndex={0} onKeyDown={e=>e.key==="Enter"&&setProfileOpen(!profileOpen)}><div className="profile-avatar">AM</div><div className="profile-copy"><strong>Alex Morgan</strong><span>Hospital Administrator</span></div><ChevronDown size={15}/></div>
-        {profileOpen&&<div className="profile-menu"><button onClick={()=>setActive("My profile")}>My profile</button><button onClick={()=>setActive("Preferences")}>Preferences</button><button onClick={()=>setActive("Sign out")}>Sign out</button></div>}
+        {profileOpen&&<div className="profile-menu"><button onClick={()=>setActive("My profile")}>My profile</button><button onClick={()=>setActive("Preferences")}>Preferences</button>{canInstall&&<button onClick={()=>void install()}>Install VitaCore</button>}{installed&&<button disabled>App installed</button>}<button onClick={()=>setActive("Sign out")}>Sign out</button></div>}
       </div>
     </aside>
     <main className="main-area">
       <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setSidebarOpen(true)}><Menu size={20}/></button><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14}/><strong>{active}</strong></div></div>
-        <div className="topbar-actions"><label className="search-box"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search workspace..." aria-label="Search navigation"/><kbd>⌘ K</kbd></label><button className="icon-button theme-toggle" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
+        <div className="topbar-actions"><label className="search-box"><Search size={16}/><input ref={searchRef} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&filteredNavigation[0]){setActive(filteredNavigation[0].label);setSearch("");}}} placeholder="Search workspace..." aria-label="Search navigation"/><kbd>⌘ K</kbd></label><button className="icon-button theme-toggle" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
         <div className="notification-wrap"><button className="icon-button notification-button" aria-label="Notifications" onClick={()=>setNoticeOpen(!noticeOpen)}><Bell size={18}/><i/></button>{noticeOpen&&<div className="notification-popover"><strong>Notifications</strong>{notifications.map(item=><div className="notice-item" key={item.title}><b>{item.title}</b><span>{item.detail}</span></div>)}</div>}</div><div className="topbar-date"><CalendarDays size={15}/> Monday, 14 Dec</div></div>
       </header>
-      {active === "Patients & families" ? <PatientFamilyWorkspace /> : active === "Appointments" ? <DoctorDiscoveryWorkspace /> : active === "Clinical workspace" ? <ClinicalWorkspace /> : active === "Nursing & care team" ? <NursingWorkspace /> : active === "Admission & beds" ? <AdmissionWorkspace /> : active === "Laboratory" ? <LaboratoryWorkspace /> : active === "Radiology" ? <RadiologyWorkspace /> : active === "Pharmacy" ? <PharmacyWorkspace /> : active === "Medical records" ? <MedicalRecordsWorkspace /> : active === "Billing & insurance" ? <BillingWorkspace /> : active === "Workforce" ? <WorkforceWorkspace /> : active === "Configuration Studio" ? <HospitalConfigurationStudio /> : <div className="page-content">
-        <section className="welcome-row"><div><div className="eyebrow"><span className="live-pulse"/> LIVE HOSPITAL OVERVIEW <span className="eyebrow-divider"/> MONDAY, 14 DECEMBER 2026</div><h1>Good morning, Alex <span className="wave">✳</span></h1><p>Here’s what’s happening across your hospital today.</p></div><div className="welcome-actions"><button className="button button-quiet"><Command size={15}/> Quick actions</button><button className="button button-primary"><CalendarDays size={16}/> View schedule</button></div></section>
-        <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><span/> YOUR HOSPITAL, IN SYNC</div><h2>Care moves better<br/>when everything <em>connects.</em></h2><p>One clear view of your people, patients and operations — so your team can focus on what matters most.</p><button className="hero-link" onClick={()=>setActive("Hospital insights")}>Explore hospital insights <ArrowUpRight size={16}/></button></div>
-          <div className="hero-visual" aria-hidden="true"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="hero-core"><HeartPulse size={49}/><span>V</span></div><div className="float-chip chip-one"><Activity size={15}/><span><b>Care activity</b><small>Live monitoring</small></span><i/></div><div className="float-chip chip-two"><ShieldCheck size={15}/><span><b>Systems secure</b><small>All services online</small></span></div><div className="float-chip chip-three"><Users size={15}/><span><b>Connected care</b><small>Across departments</small></span></div></div>
+      {active === "Patients & families" ? <PatientFamilyWorkspace /> : active === "Appointments" ? <DoctorDiscoveryWorkspace /> : active === "Clinical workspace" ? <ClinicalWorkspace /> : active === "Nursing & care team" ? <NursingWorkspace /> : active === "Smart queue" ? <SmartQueueWorkspace /> : active === "Admission & beds" ? <AdmissionWorkspace /> : active === "Laboratory" ? <LaboratoryWorkspace /> : active === "Radiology" ? <RadiologyWorkspace /> : active === "Pharmacy" ? <PharmacyWorkspace /> : active === "Medical records" ? <MedicalRecordsWorkspace /> : active === "Billing & insurance" ? <BillingWorkspace /> : active === "Workforce" ? <WorkforceWorkspace /> : active === "Configuration Studio" ? <HospitalConfigurationStudio /> : active === "Sentinel Security" ? <SentinelSecurityWorkspace /> : active === "Care Intelligence" ? <CareIntelligenceWorkspace /> : active === "Integration Hub" ? <IntegrationHubWorkspace /> : active === "Patient safety" ? <PatientSafetyWorkspace /> : active === "Patient Portal" ? <PatientPortalWorkspace /> : ["Hospital insights","All modules","My profile","Preferences","Sign out"].includes(active) ? <PlatformWorkspace page={active} onNavigate={setActive} dark={dark} onThemeChange={setDark} /> : <div className="page-content">
+        <section className="welcome-row"><div><div className="eyebrow"><span className="live-pulse"/> HOSPITAL OVERVIEW PREVIEW <span className="eyebrow-divider"/> MONDAY, 14 DECEMBER 2026</div><h1>Good morning, Alex <span className="wave">✳</span></h1><p>Here’s what’s happening across your hospital today.</p></div><div className="welcome-actions"><button className="button button-quiet" onClick={()=>setActive("All modules")}><Command size={15}/> Quick actions</button><button className="button button-primary" onClick={()=>setActive("Appointments")}><CalendarDays size={16}/> View schedule</button></div></section>
+        <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><span/> YOUR HOSPITAL, IN SYNC · PREVIEW</div><h2>Care moves better<br/>when everything <em>connects.</em></h2><p>One clear view of your people, patients and operations — so your team can focus on what matters most.</p><button className="hero-link" onClick={()=>setActive("Hospital insights")}>Explore hospital insights <ArrowUpRight size={16}/></button></div>
+          <div className="hero-visual" aria-hidden="true"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="hero-core"><HeartPulse size={49}/><span>V</span></div><div className="float-chip chip-one"><Activity size={15}/><span><b>Care activity</b><small>Queue preview</small></span><i/></div><div className="float-chip chip-two"><ShieldCheck size={15}/><span><b>Systems secure</b><small>All services online</small></span></div><div className="float-chip chip-three"><Users size={15}/><span><b>Connected care</b><small>Across departments</small></span></div></div>
         </section>
         <section className="metric-grid"><MetricCard label="Patients today" value="1,284" change="+12.8%" trend="up" footnote="vs. previous Monday" icon={<Users size={18}/>} spark={[18,24,20,34,26,40,36,48]}/><MetricCard label="Appointments" value="186" change="+8.2%" trend="up" footnote="42 still to arrive" icon={<CalendarDays size={18}/>} spark={[22,18,30,27,40,32,46,52]}/><MetricCard label="Occupied beds" value="78.4%" change="-2.4%" trend="down" footnote="214 of 273 beds" icon={<BedDouble size={18}/>} spark={[48,44,50,42,46,40,38,34]}/><MetricCard label="Avg. wait time" value="12 min" change="-18.6%" trend="up" footnote="Improved this week" icon={<Activity size={18}/>} spark={[44,38,42,32,30,26,22,18]}/></section>
         <section className="dashboard-grid">
-          <Panel><div className="panel-heading"><div><span className="section-kicker">PATIENT FLOW</span><h3>Smart queue <span className="live-label"><i/> LIVE</span></h3><p>Real-time patient movement across departments</p></div><button className="text-action" onClick={()=>setActive("Smart queue")}>Open queue <ArrowUpRight size={14}/></button></div>
+          <Panel><div className="panel-heading"><div><span className="section-kicker">PATIENT FLOW</span><h3>Smart queue <span className="live-label"><i/> PREVIEW</span></h3><p>Preview of patient movement across departments</p></div><button className="text-action" onClick={()=>setActive("Smart queue")}>Open queue <ArrowUpRight size={14}/></button></div>
             <div className="queue-summary"><div><span className="queue-big">24</span><span>Waiting now</span></div><div className="queue-summary-divider"/><div><span className="queue-big">08</span><span>In consultation</span></div><div className="queue-summary-divider"/><div><span className="queue-big">06</span><span>Revisit queue</span></div></div>
             <div className="queue-list">{queue.map(person=><div className="queue-row" key={person.name}><div className="queue-avatar">{person.initials}</div><div className="queue-person"><strong>{person.name}</strong><span>{person.department} · {person.token}</span></div><span className={person.status==="Ready"?"pill pill-green":person.status==="Revisit"?"pill pill-violet":"pill pill-amber"}>{person.status}</span><span className="queue-time">{person.time}</span></div>)}</div>
           </Panel>
@@ -97,10 +132,10 @@ export default function App() {
           </Panel>
         </section>
         <section className="lower-grid">
-          <Panel><div className="panel-heading"><div><span className="section-kicker">DEPARTMENT PULSE</span><h3>Today at a glance</h3><p>Activity across your care network</p></div><button className="select-period">Today <ChevronDown size={14}/></button></div><div className="department-list">{departmentStats.map(department=><div className="department-row" key={department.name}><div className="department-icon">{department.initial}</div><div className="department-name"><strong>{department.name}</strong><span>{department.subtitle}</span></div><div className="department-bar"><i style={{width:department.fill}}/></div><strong className="department-value">{department.value}</strong></div>)}</div></Panel>
-          <Panel><div className="panel-heading"><div><span className="section-kicker">CONNECTED SERVICES</span><h3>Hospital modules</h3><p>Your operational ecosystem</p></div><button className="text-action" onClick={()=>setActive("All modules")}>All modules <ArrowUpRight size={14}/></button></div><div className="module-grid">{serviceModules.map(module=><button key={module.name} className="module-tile" onClick={()=>setActive(module.name)}><span className={`module-icon module-${module.tone}`}>{module.icon}</span><span><b>{module.name}</b><small>{module.meta}</small></span><ChevronRight size={14}/></button>)}</div></Panel>
+          <Panel><div className="panel-heading"><div><span className="section-kicker">DEPARTMENT PULSE</span><h3>Today at a glance</h3><p>Activity across your care network</p></div><span className="select-period">Today</span></div><div className="department-list">{departmentStats.map(department=><div className="department-row" key={department.name}><div className="department-icon">{department.initial}</div><div className="department-name"><strong>{department.name}</strong><span>{department.subtitle}</span></div><div className="department-bar"><i style={{width:department.fill}}/></div><strong className="department-value">{department.value}</strong></div>)}</div></Panel>
+          <Panel><div className="panel-heading"><div><span className="section-kicker">CONNECTED SERVICES</span><h3>Hospital modules</h3><p>Your operational ecosystem</p></div><button className="text-action" onClick={()=>setActive("All modules")}>All modules <ArrowUpRight size={14}/></button></div><div className="module-grid">{serviceModules.map(module=><button key={module.name} className="module-tile" onClick={()=>setActive(module.name==="Clinical"?"Clinical workspace":module.name==="Admissions"?"Admission & beds":module.name)}><span className={`module-icon module-${module.tone}`}>{module.icon}</span><span><b>{module.name}</b><small>{module.meta}</small></span><ChevronRight size={14}/></button>)}</div></Panel>
         </section>
-        <footer className="app-footer"><span>© 2026 HuNova VitaCore</span><span>Connected care, thoughtfully delivered.</span><span><i/> All systems operational</span></footer>
+        <footer className="app-footer"><span>© 2026 HuNova VitaCore</span><span>Connected care, thoughtfully delivered.</span><span><i/> Preview environment</span></footer>
       </div>}
     </main>
   </div>;

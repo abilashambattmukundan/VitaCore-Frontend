@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Building2, Check, ChevronRight, CircleHelp, ClipboardCheck, Plus, RotateCcw, Save, ShieldCheck, Stethoscope, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
-import { hospitalModels, initialDepartments, moduleCatalog, specialtyOptions, type HospitalModel } from "./configuration-catalog";
+import { hospitalModels, initialDepartments, moduleCatalog, specialtyOptions, type HospitalModel } from "./providers/configuration-provider";
 
 type Branch = { id: number; name: string; city: string };
 const createId = () => Date.now() + Math.floor(Math.random() * 1000);

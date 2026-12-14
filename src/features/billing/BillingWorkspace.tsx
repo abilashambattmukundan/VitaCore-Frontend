@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import {ArrowDownToLine,Check,CircleDollarSign,FileText,Plus,RefreshCw,Search,ShieldAlert,ShieldCheck,X} from "lucide-react";
-import {initialClaims,initialInvoices,initialPayments,initialPolicies,type ClaimStatus,type Invoice,type InvoiceLine,type InvoiceStatus,type Payment,type PaymentMethod} from "../../demo/billing-catalog";
+import {initialClaims,initialInvoices,initialPayments,initialPolicies,type ClaimStatus,type Invoice,type InvoiceLine,type InvoiceStatus,type Payment,type PaymentMethod} from "./providers/billing-provider";
 
 type Tab="Invoices"|"Payments"|"Insurance & claims"|"Reports";
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(value);

@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import {Check,Clock3,FileText,FlaskConical,Plus,Search,ShieldAlert,TestTube2,X} from "lucide-react";
-import {initialLabOrders,labTests,type LabOrder,type LabOrderStatus} from "../../demo/laboratory-catalog";
+import {initialLabOrders,labTests,type LabOrder,type LabOrderStatus} from "./providers/laboratory-provider";
 
 type Tab="Worklist"|"Test catalogue"|"Reports";
 const stages:LabOrderStatus[]=["Ordered","Collected","Processing","Result ready","Verified"];

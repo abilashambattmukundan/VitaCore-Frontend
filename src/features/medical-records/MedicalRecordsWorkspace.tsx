@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import {Activity,Archive,Check,ChevronRight,FileCheck2,FileText,History,LockKeyhole,Plus,Search,ShieldCheck,Unlock,UserRound,X} from "lucide-react";
-import {initialMedicalRecords,initialVersions,recordCategories,type MedicalRecord,type RecordVersion} from "../../demo/medical-records-catalog";
+import {initialMedicalRecords,initialVersions,recordCategories,type MedicalRecord,type RecordVersion} from "./providers/medical-records-provider";
 
 type AccessGrant={patientId:string;grantee:string;scope:string;expires:string;active:boolean};
 type AuditEvent={id:string;action:string;record:string;actor:string;date:string;outcome:string};

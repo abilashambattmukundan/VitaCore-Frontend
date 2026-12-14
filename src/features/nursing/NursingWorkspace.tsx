@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, Check, ChevronRight, ClipboardCheck, Clock3, HeartPulse, Plus, Search, ShieldAlert, Users, X } from "lucide-react";
-import { careTasks, handovers, nursingPatients, nursingShifts, observations, type CareEscalation, type CareTask, type CareTaskStatus, type Observation } from "../../demo/nursing-catalog";
+import { careTasks, handovers, nursingPatients, nursingShifts, observations, type CareEscalation, type CareTask, type CareTaskStatus, type Observation } from "./providers/nursing-provider";
 
 type View="My patients"|"Care tasks"|"Observations"|"Shift handover";
 export function NursingWorkspace(){

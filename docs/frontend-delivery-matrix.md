@@ -1,0 +1,67 @@
+# VitaCore frontend delivery matrix
+
+## Completed application workspaces
+
+| Workspace | Frontend coverage | Current data / integration boundary |
+|---|---|---|
+| Overview | Hospital summary, service-line indicators, appointments, queue preview, notifications and module shortcuts | Fictional dashboard snapshot |
+| Patients & families | Individual patient profiles, family relationships, identity handoff, insurance views and record previews | Fictional patient catalogue; identity and insurance providers not connected |
+| Patient Portal | Family profile switching, appointment requests, health records, insurance and consent preferences, message drafts | Local preview; no patient authentication, booking, secure messaging or live record access |
+| Appointments | Doctor discovery, specialty and visit-mode filters, family-member selection and appointment request list | Local request state; no slot reservation or clinic notification |
+| Clinical | Encounter list, patient context, note and diagnosis drafts, treatment plan and follow-up | Local fictional encounters; no EHR or prescribing service |
+| Nursing & care team | Patient assignments, care tasks, observation entry, handover and escalation review | Browser-local preview; no monitoring or clinical alerting |
+| Patient Safety & Quality | Incident register, severity and review workflow, quality indicators and safety-round checklist | Local preview; no emergency response, statutory reporting or clinical incident system |
+| Smart queue | Check-in, token creation, priority, wait estimates, queue status transitions, department board and call history | Browser-local preview; no kiosk, public display or notification integration |
+| Admission & beds | Ward inventory, admission, bed transfer, discharge pending and cleaning workflow | Browser-local placement state |
+| Laboratory | Test catalogue, order worklist, specimen workflow, result draft and local verification | No analyser, LIS or EHR integration |
+| Radiology | Imaging requests, modality schedule, study states, report drafts and verification preview | No PACS, DICOM or modality integration |
+| Pharmacy | Formulary, batch inventory, expiry/reorder watch, medication request review and stock ledger preview | No prescription validation, dispensing or live inventory |
+| Medical records | Longitudinal timeline, document metadata, consent grant/revoke preview, version history and access event history | No secure file storage, server consent enforcement or immutable audit |
+| Billing & insurance | Invoice estimates, local payments/refunds, individual/family policy views, claim lifecycle and reporting | No payment gateway, insurer or accounting integration |
+| Workforce | Staff directory, shifts, attendance, leave review, salary estimates and credential watchlist | No identity provisioning, biometric, payroll or licence validation |
+| Configuration Studio | Organisation type, specialties, modules, branches, departments and configuration review | Local configuration draft; no tenant API or licensing enforcement |
+| Sentinel Security | Role coverage, access policy drafts, device state, event review and CSV export | Local security preview; no identity provider, device management or backend enforcement |
+| Care Intelligence | Aggregate operational signals, data-quality indicators, model registry and governance checklist | Fictional analytics; no live model inference or clinical decision support |
+| Integration Hub | FHIR R4, HL7 v2, DICOMweb, analyser, device, identity and payer connector profiles; mapping and activity previews | Local drafts only; no network connections or credentials collected |
+| Hospital insights | Operational indicators, workload bars and CSV export | Fictional metrics |
+| Module directory | Searchable catalogue and navigation to all workspaces | Static module catalogue |
+| Profile & preferences | Profile presentation, theme and local notification preferences | No account or preference service |
+
+## Data-provider boundaries
+
+- Fictional data is stored under `src/demo`.
+- Feature workspaces import catalogue data through feature-specific provider facades in `src/features/*/providers`.
+- The dashboard uses `src/app/providers/dashboard-provider.ts`.
+- This keeps UI imports independent from the demo catalogue location. The current facades still provide local snapshots; replacing them with live APIs requires endpoint contracts, asynchronous loading/error states and server-side authorization.
+- Configuration metadata remains in the Configuration Studio feature catalogue.
+- A central fetch-based JSON client is scaffolded at `src/app/api/api-client.ts`; it normalizes errors, supports abort signals and multipart bodies, and defaults to same-origin cookie credentials. No feature endpoint is wired to it yet.
+
+## Progressive Web App
+
+- Web app manifest, install prompt hook, service worker, app icons and offline fallback page are included.
+- Service worker caches the application shell and static assets only.
+- API and authentication paths are excluded from caching. Patient and clinical data are not intentionally stored for offline access.
+- Offline mode only supports the shell fallback; live clinical and operational workflows require connectivity.
+
+## Production integration gates
+
+The current repository is a frontend preview, not a live hospital information system. Before production, connect and validate:
+1. Authentication, identity verification and account lifecycle.
+2. Tenant, branch, role and resource-level authorisation.
+3. Patient identity, family relationship and consent services.
+4. Appointment availability, reservation and clinic notifications.
+5. EHR/EMR, clinical notes, orders, medication safety and signed records.
+6. Nursing observations, alerting, escalation and clinical governance.
+7. Admission, bed management and housekeeping APIs.
+8. LIS, analyser connectivity, result verification and reporting.
+9. RIS/PACS, DICOM storage/viewing and imaging integrations.
+10. Formulary, prescription validation, dispensing and inventory ledger.
+11. Secure document storage, retention, version control and immutable audit.
+12. Payment gateway, insurer eligibility, claims and accounting.
+13. Workforce identity, attendance devices, payroll and credential validation.
+14. Security monitoring, managed devices, session control and incident response.
+15. Server-side configuration, subscription/licensing and feature entitlements.
+16. Clinical intelligence data pipelines, model evaluation, model monitoring and clinical governance for any future clinical AI.
+17. Production integration runtimes, secret management, terminology services, message queues and interoperability conformance testing.
+
+All data currently shown is fictional. Local workflow actions must not be used to make clinical decisions, deliver care, charge patients, determine insurance coverage or demonstrate regulatory compliance.

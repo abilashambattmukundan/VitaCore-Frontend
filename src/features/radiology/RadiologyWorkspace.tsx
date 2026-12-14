@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import {Check,Plus,ScanLine,Search,ShieldAlert,ShieldCheck,X} from "lucide-react";
-import {imagingModalities,imagingStages,initialImagingStudies,type ImagingModality,type ImagingStudy,type ImagingStatus} from "../../demo/radiology-catalog";
+import {imagingModalities,imagingStages,initialImagingStudies,type ImagingModality,type ImagingStudy,type ImagingStatus} from "./providers/radiology-provider";
 
 type Role="Technologist"|"Radiologist"|"Clinician";
 export function RadiologyWorkspace(){

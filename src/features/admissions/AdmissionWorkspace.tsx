@@ -1,6 +1,6 @@
 import { useMemo,useState } from "react";
 import { BedDouble,Check,ChevronRight,ClipboardList,DoorOpen,Plus,Search,ShieldAlert,X } from "lucide-react";
-import { initialAdmissions,initialBeds,type AdmissionRecord,type BedStatus,type WardBed,wardNames } from "../../demo/admission-catalog";
+import { initialAdmissions,initialBeds,type AdmissionRecord,type BedStatus,type WardBed,wardNames } from "./providers/admission-provider";
 
 type Tab="Bed inventory"|"Admissions"|"Discharge & housekeeping";
 export function AdmissionWorkspace(){

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { initialMembers, type FamilyMember } from "./providers/patient-family-provider";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, BadgeCheck, CalendarDays,
   Check, ChevronRight, CirclePlus, ClipboardList, FileText,
@@ -6,29 +7,10 @@ import {
   ShieldPlus, UploadCloud, UserRound, Users, WalletCards, X,
 } from "lucide-react";
 
-type FamilyMember = {
-  id: string;
-  initials: string;
-  name: string;
-  relation: string;
-  age: number;
-  bloodGroup: string;
-  status: "Verified" | "Pending";
-  color: string;
-  nationalId: string;
-};
-
-const initialMembers: FamilyMember[] = [
-  { id: "VC-1001", initials: "AM", name: "Alex Morgan", relation: "Family head", age: 38, bloodGroup: "O+", status: "Verified", color: "mint", nationalId: "XXXX XXXX 4821" },
-  { id: "VC-1002", initials: "SM", name: "Sophie Morgan", relation: "Spouse", age: 35, bloodGroup: "A+", status: "Verified", color: "lavender", nationalId: "XXXX XXXX 1936" },
-  { id: "VC-1003", initials: "LM", name: "Lucas Morgan", relation: "Child", age: 9, bloodGroup: "B+", status: "Pending", color: "peach", nationalId: "Not linked" },
-  { id: "VC-1004", initials: "EM", name: "Ella Morgan", relation: "Child", age: 6, bloodGroup: "O+", status: "Verified", color: "blue", nationalId: "XXXX XXXX 7284" },
-];
-
 type Tab = "overview" | "insurance" | "records";
 
 export function PatientFamilyWorkspace() {
-  const [members, setMembers] = useState(initialMembers);
+  const [members, setMembers] = useState<FamilyMember[]>(initialMembers);
   const [selectedId, setSelectedId] = useState("VC-1001");
   const [tab, setTab] = useState<Tab>("overview");
   const [query, setQuery] = useState("");

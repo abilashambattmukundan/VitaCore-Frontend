@@ -1,6 +1,6 @@
 import {useMemo,useState} from "react";
 import {AlertTriangle,Check,Clock3,Plus,Search,ShieldCheck,Users,X} from "lucide-react";
-import {initialAttendance,initialLeaveRequests,initialShifts,initialStaff,type AttendanceStatus,type LeaveRequest,type LeaveStatus,type StaffMember} from "../../demo/workforce-catalog";
+import {initialAttendance,initialLeaveRequests,initialShifts,initialStaff,type AttendanceStatus,type LeaveRequest,type LeaveStatus,type StaffMember} from "./providers/workforce-provider";
 
 type Tab="People"|"Attendance"|"Shifts"|"Leave"|"Payroll"|"Credentials";
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
