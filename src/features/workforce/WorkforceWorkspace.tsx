@@ -1,5 +1,5 @@
 import {useMemo,useState} from "react";
-import {AlertTriangle,CalendarDays,Check,Clock3,Download,FileCheck2,Plus,Search,ShieldCheck,Users,Wallet,X} from "lucide-react";
+import {AlertTriangle,Check,Clock3,Plus,Search,ShieldCheck,Users,X} from "lucide-react";
 import {initialAttendance,initialLeaveRequests,initialShifts,initialStaff,type AttendanceStatus,type LeaveRequest,type LeaveStatus,type StaffMember} from "../../demo/workforce-catalog";
 
 type Tab="People"|"Attendance"|"Shifts"|"Leave"|"Payroll"|"Credentials";
