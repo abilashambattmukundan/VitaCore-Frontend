@@ -1,5 +1,5 @@
 import { useMemo,useState } from "react";
-import { BedDouble,Check,ChevronRight,ClipboardList,DoorOpen,Plus,RefreshCw,Search,ShieldAlert,Users,X } from "lucide-react";
+import { BedDouble,Check,ChevronRight,ClipboardList,DoorOpen,Plus,Search,ShieldAlert,X } from "lucide-react";
 import { initialAdmissions,initialBeds,type AdmissionRecord,type BedStatus,type WardBed,wardNames } from "../../demo/admission-catalog";
 
 type Tab="Bed inventory"|"Admissions"|"Discharge & housekeeping";
