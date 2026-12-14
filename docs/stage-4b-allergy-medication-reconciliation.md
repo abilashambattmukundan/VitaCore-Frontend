@@ -6,7 +6,7 @@
 - An authorized verifier explicitly verifies an allergy statement. Incorrect statements are marked entered-in-error and retained; they are not hard-deleted.
 - Patient-level allergy reconciliation starts in RECONCILIATION_REQUIRED. The reviewer must explicitly choose REVIEWED_NO_KNOWN_ALLERGIES or ALLERGIES_RECORDED.
 - REVIEWED_NO_KNOWN_ALLERGIES is rejected if any active allergy assertion remains, including an unverified assertion. ALLERGIES_RECORDED requires at least one verified active allergy statement.
-- If no patient-level review exists, the API reports UNKNOWN. An empty allergy list never implies no known allergies.
+- If no patient-level review exists, the API reports UNKNOWN. An empty allergy list never implies no known allergies. New, verified, or entered-in-error allergy assertions automatically reopen a completed patient-level review; duplicate open reviews are prevented.
 - Medication reconciliation is a versioned, source-attributed snapshot. Medication statements retain source, status, dose, route, frequency and effective period. Review requires an explicit REVIEWED_NO_CURRENT_MEDICATION or MEDICATIONS_RECORDED decision; the API rejects a negative decision if a current medication statement exists and rejects a positive decision without one. Reviewed snapshots are immutable; later changes require a new snapshot.
 - Backend routes are branch-scoped, permission-gated, and reads as well as writes are audited. PostgreSQL migration and domain tests are included.
 - The frontend Clinical Workspace has a dedicated permission-gated panel for allergy capture/verification, patient-level review decisions, medication reconciliation snapshots and source-aware medication statements.
