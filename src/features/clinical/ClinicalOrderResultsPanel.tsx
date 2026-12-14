@@ -75,7 +75,7 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
           <div className="clinical-create-grid">
             <label>Enter-in-error reason<input value={entryInErrorReason} onChange={e => setEntryInErrorReason(e.target.value)} placeholder="Required reason to invalidate this result"/></label>
             <button disabled={busy || !entryInErrorReason.trim()} onClick={() => void run(async () => {
-              await api.enterResultInError(order.id, result.id, entryInErrorReason.trim());
+              await api.markResultEnteredInError(order.id, result.id, entryInErrorReason.trim());
               setEntryInErrorReason("");
             }, "Result retained and marked entered in error; order reopened for correction.")}>Mark result entered in error</button>
           </div>
@@ -87,7 +87,7 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
       {errorTarget?.id === result.id && <div className="clinical-create-grid">
         <label>Reason for entering in error<input value={errorReason} onChange={e => setErrorReason(e.target.value)} placeholder="Required reason"/></label>
         <button disabled={busy || !errorReason.trim()} onClick={() => void run(
-          () => api.enterResultInError(order.id, result.id, errorReason.trim()),
+          () => api.markResultEnteredInError(order.id, result.id, errorReason.trim()),
           "Result entered in error. A completed order was reopened when required.",
         )}>Confirm entry in error</button>
       </div>}
