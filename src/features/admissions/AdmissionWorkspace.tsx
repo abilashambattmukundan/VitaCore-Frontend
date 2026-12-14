@@ -80,7 +80,7 @@ export function AdmissionWorkspace() {
         canReadBeds ? api.listWards(signal) : Promise.resolve([]),
         canReadBeds ? api.listBeds(signal) : Promise.resolve([]),
         canReadAdmissions ? api.listAdmissions(signal) : Promise.resolve([]),
-        canReadPatientDetails && patientApi ? patientApi.listPatients(undefined, signal) : Promise.resolve([]),
+        canReadPatientDetails && canReadAdmissions && patientApi ? patientApi.listPatients(undefined, signal) : Promise.resolve([]),
       ]);
       setWards(wardRows);
       setBeds(bedRows);
