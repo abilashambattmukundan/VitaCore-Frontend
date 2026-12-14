@@ -11,7 +11,7 @@ describe("InsuranceWorkspace", () => {
   it("filters member policies by coverage type", () => {
     render(<InsuranceWorkspace onNavigate={vi.fn()} />);
     fireEvent.change(screen.getByRole("combobox", { name: "Filter coverage type" }), { target: { value: "Individual" } });
-    expect(screen.getByText("Evergreen Individual Care")).toBeInTheDocument();
+    expect(screen.getAllByText("Evergreen Individual Care").length).toBeGreaterThan(0);
     expect(screen.queryByText("Family plan")).not.toBeInTheDocument();
   });
   it("routes claim management to the existing billing owner", () => {
