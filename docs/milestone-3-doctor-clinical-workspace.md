@@ -29,3 +29,12 @@ Therefore no speculative clinical endpoints are called. Doctor schedule changes,
 
 ## Validation
 The CI pipeline must pass the complete Vitest suite, ESLint with zero warnings, strict TypeScript checking and production build. This milestone remains frontend preview scope until backend contracts and clinical governance gates are implemented.
+
+
+## Final validation
+
+- GitHub Actions push validation run #149: https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49372602803 — successful.
+- GitHub Actions pull-request validation run #150: https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49372608054 — successful.
+- 7 test files and 33 tests passed; ESLint completed with zero warnings; strict TypeScript check and production build passed.
+- Final milestone commit at validation: b0f608b805b72b2ff39ab779e1513970dd107da3.
+- The PR remains open and draft. No merge was performed.
