@@ -8,6 +8,7 @@
 - Type-specific minimum data is enforced by the backend and reflected in the UI.
 - A laboratory or imaging order can be completed only with its current final result record.
 - Amendments are append-only, require a reason, supersede the prior result and update the completed order's current result reference.
+- A current result can be entered in error with a mandatory reason. If it was the result for a completed order, the order reopens and requires a new final result before completion.
 - The UI does not claim LIS or PACS connectivity; the current entry source is explicitly MANUAL.
 
 ## Backend contract
@@ -20,7 +21,7 @@ Result rows are immutable. Corrections create a new result with a supersedes ref
 
 ## Remaining
 
-- Result entry-in-error and replacement-result governance.
+- Explicit replacement-result linkage and replacement-order governance beyond the current reopened-order flow.
 - Department acknowledgement, result review/verification, escalation and SLA workflows.
 - Replacement orders and cancellation/reason policy across all order categories.
 - Governed LIS/PACS adapters, external result provenance validation and inbound message reconciliation.
