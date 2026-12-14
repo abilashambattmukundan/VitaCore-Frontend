@@ -51,6 +51,8 @@ describe("patient care API adapter", () => {
     await api.createInsuranceCoverage(input); expect(fetchMock).toHaveBeenLastCalledWith("/api/v1/organizations/org-123/patients/insurance-coverages", expect.objectContaining({ method: "POST", body: JSON.stringify(input) }));
   });
   it("does not claim unavailable patient portal integrations exist", () => {
+    expect(patientPortalIntegrationStatus.patientSelfServiceIdentity).toBe("not-available");
+    expect(patientPortalIntegrationStatus.patientConsentAdministration).toBe("organization-api");
     expect(patientPortalIntegrationStatus.appointmentAvailabilityAndBooking).toBe("not-available");
     expect(patientPortalIntegrationStatus.securePatientMessaging).toBe("not-available");
     expect(patientPortalIntegrationStatus.clinicalDocumentDelivery).toBe("not-available");

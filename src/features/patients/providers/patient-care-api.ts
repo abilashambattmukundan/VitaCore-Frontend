@@ -39,8 +39,10 @@ export function createPatientCareApi(context: PatientCareContext) {
 }
 
 export const patientPortalIntegrationStatus = {
-  patientIdentityAndConsent: "organization-api",
-  familyAndRepresentativeAdministration: "organization-api",
+  patientSelfServiceIdentity: "not-available",
+  patientConsentAdministration: "organization-api",
+  familyAdministration: "organization-api",
+  representativeAuthorizationAdministration: "organization-api",
   insuranceCoverageMetadata: "organization-api",
   appointmentAvailabilityAndBooking: "not-available",
   securePatientMessaging: "not-available",
