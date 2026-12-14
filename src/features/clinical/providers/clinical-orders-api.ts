@@ -48,6 +48,10 @@ export type ClinicalOrderResult = {
   recordedByIdentityId: string; supersedesResultId: string | null;
   amendmentReason: string | null; version: number;
 };
+export type ClinicalOrderResultAcknowledgement = {
+  id: string; orderId: string; resultId: string; acknowledgedByIdentityId: string;
+  note: string | null; acknowledgedAtUtc: string;
+};
 export type CreateClinicalOrderResultInput = {
   resultTypeCode: ClinicalOrderResult["resultTypeCode"];
   statusCode: "PRELIMINARY" | "FINAL";
@@ -122,6 +126,15 @@ export function createClinicalOrdersApi(context: ClinicalOrderContext) {
     listResults: (id: string) => get<ClinicalOrderResult[]>(
       `${base(context.organizationId)}/${encodeURIComponent(id)}/results`,
     ),
+    listResultAcknowledgements: (id: string, resultId: string) =>
+      get<ClinicalOrderResultAcknowledgement[]>(
+        `${base(context.organizationId)}/${encodeURIComponent(id)}/results/${encodeURIComponent(resultId)}/acknowledgements`,
+      ),
+    acknowledgeResult: (id: string, resultId: string, note: string | null) =>
+      post<ClinicalOrderResultAcknowledgement>(
+        `${base(context.organizationId)}/${encodeURIComponent(id)}/results/${encodeURIComponent(resultId)}/acknowledgements`,
+        { note },
+      ),
     createResult: (id: string, input: CreateClinicalOrderResultInput) => post<ClinicalOrderResult>(
       `${base(context.organizationId)}/${encodeURIComponent(id)}/results`, input,
     ),
