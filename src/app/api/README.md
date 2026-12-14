@@ -25,6 +25,19 @@ The Stage 1 identity integration currently calls:
 
 User provisioning uses the verified `issuerTenantId` returned by `identity/me` and the existing identity's Entra `oid`. Email is descriptive only; this workflow does not create an Entra account or send an invitation.
 
+## Stage 2 patient core integration
+
+The authenticated Patient registry workspace consumes the following backend contracts:
+- `GET /organizations/{organizationId}/patients?search={text}` — active patients in the selected branch, maximum 100.
+- `POST /organizations/{organizationId}/patients` — register a patient using a branch-scoped MRN.
+- `GET /organizations/{organizationId}/patient-families?search={text}` — families with active patient members in the selected branch.
+- `POST /organizations/{organizationId}/patient-families` — create a family and optionally link its first patient in the same database save.
+- `GET /organizations/{organizationId}/patient-families/{familyId}` — family members visible in the selected branch.
+- `GET/POST /organizations/{organizationId}/patients/{patientId}/consents` — consent history and grant.
+- `POST /organizations/{organizationId}/patients/{patientId}/consents/{consentId}/revoke` — revoke an effective consent.
+
+The workspace requires `PATIENT.READ` to view, `PATIENT.MANAGE` to register patients and manage consent, and `PATIENT.FAMILY_MANAGE` to create and link families. The server enforces these permissions and branch context independently. Patient/family lists are search-filtered and capped at 100. Consent evidence is a secure reference only; no document contents or national identity values are sent.
+
 ## Other domain integrations
 
 The patient-care API adapter describes the verified backend patient/family/consent/representative/insurance metadata contracts, but the patient-facing workspaces have not yet been migrated from their isolated preview providers. Other clinical, department and enterprise workspaces remain preview-only until their backend contracts are implemented and connected.
