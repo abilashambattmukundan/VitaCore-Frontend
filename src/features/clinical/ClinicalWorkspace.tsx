@@ -10,6 +10,7 @@ import { createClinicalOrdersApi, type ClinicalOrder, type ClinicalOrderCategory
 import { PatientMedicationSafetyPanel } from "./PatientMedicationSafetyPanel";
 import { ClinicalDepartmentWorkspace } from "./ClinicalDepartmentWorkspace";
 import { ClinicalOrderResultsPanel } from "./ClinicalOrderResultsPanel";
+import { ClinicalOrderReplacementPanel } from "./ClinicalOrderReplacementPanel";
 
 type Panel = "overview" | "notes" | "observations" | "diagnoses" | "orders" | "medications" | "safety" | "departments";
 const dateLabel = (value: string) => new Date(value).toLocaleString();
@@ -285,6 +286,7 @@ export function ClinicalWorkspace() {
                 {canOrderCancel && !["COMPLETED","CANCELLED","REJECTED"].includes(order.statusCode) && <button disabled={busy || !orderReason.trim()} onClick={() => void perform(() => ordersApi!.cancel(order.id, orderReason.trim()), "Order cancelled.")}>Cancel</button>}
               </div>
               {canOrderRead && ["LABORATORY","IMAGING"].includes(order.categoryCode) && (order.statusCode === "IN_PROGRESS" || order.statusCode === "COMPLETED") && <ClinicalOrderResultsPanel organizationId={organizationId} branchId={branchId} order={order} canRead={canOrderRead} canExecute={canOrderExecute} canReview={permissions.includes("ORDER.DEPARTMENT_REVIEW")} onUpdated={() => void loadAll()}/>}
+              <ClinicalOrderReplacementPanel organizationId={organizationId} branchId={branchId} order={order} canReplace={permissions.includes("ORDER.REPLACE")} onUpdated={() => void loadAll()}/>
             </article>)}{!orders.length && <p className="clinical-empty">No clinical orders are linked to this encounter.</p>}</div>
             {canOrderCancel && <label>Cancellation reason<input value={orderReason} onChange={event => setOrderReason(event.target.value)} placeholder="Required before cancelling an order"/></label>}
           </section>}
