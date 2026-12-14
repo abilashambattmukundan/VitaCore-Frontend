@@ -3,7 +3,7 @@
 ## Delivered on the linked feature branches
 
 - Patient allergy statements are stored as attributable assertions with substance, reaction, severity, clinical status, source, onset, recorder and verification metadata. New statements are always UNVERIFIED.
-- An authorized verifier explicitly verifies an allergy statement. Incorrect statements are marked entered-in-error and retained; they are not hard-deleted.
+- An authorized verifier explicitly verifies an allergy statement. Incorrect statements are marked entered-in-error with a required correction reason, correcting actor and timestamp; the original assertion is retained and never hard-deleted.
 - Patient-level allergy reconciliation starts in RECONCILIATION_REQUIRED. The reviewer must explicitly choose REVIEWED_NO_KNOWN_ALLERGIES or ALLERGIES_RECORDED.
 - REVIEWED_NO_KNOWN_ALLERGIES is rejected if any active allergy assertion remains, including an unverified assertion. ALLERGIES_RECORDED requires at least one verified active allergy statement.
 - If no patient-level review exists, the API reports UNKNOWN. An empty allergy list never implies no known allergies. New, verified, or entered-in-error allergy assertions automatically reopen a completed patient-level review; duplicate open reviews are prevented.
