@@ -28,7 +28,6 @@ export function ClinicalWorkspace() {
   const canOrderAccept = permissions.includes("ORDER.DEPARTMENT_ACCEPT");
   const canOrderExecute = permissions.includes("ORDER.DEPARTMENT_EXECUTE");
   const canOrderCancel = permissions.includes("ORDER.CANCEL");
-  const canOrderReplace = permissions.includes("ORDER.REPLACE");
   const clinicalApi = useMemo(() => organizationId && branchId ? createClinicalApi({ organizationId, branchId }) : null,
     [organizationId, branchId]);
   const patientApi = useMemo(() => organizationId && branchId ? createPatientCareApi({ organizationId, branchId }) : null,
@@ -55,8 +54,6 @@ export function ClinicalWorkspace() {
   const [orderMedicationRoute, setOrderMedicationRoute] = useState("ORAL");
   const [orderMedicationFrequency, setOrderMedicationFrequency] = useState("");
   const [orderReason, setOrderReason] = useState("");
-  const [replacementOrderNumber, setReplacementOrderNumber] = useState("");
-  const [replacementReason, setReplacementReason] = useState("");
   const [orderResultReference, setOrderResultReference] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -275,14 +272,6 @@ export function ClinicalWorkspace() {
                 {canOrderAccept && order.statusCode === "SUBMITTED" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.accept(order.id), "Department accepted the order.")}>Accept</button>}
                 {canOrderExecute && order.statusCode === "ACCEPTED" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.start(order.id), "Order execution started.")}>Start</button>}
                 {canOrderExecute && order.statusCode === "IN_PROGRESS" && !["LABORATORY","IMAGING"].includes(order.categoryCode) && <><input aria-label="Optional result reference" value={orderResultReference} onChange={event => setOrderResultReference(event.target.value)} placeholder="Optional result reference"/><button disabled={busy} onClick={() => void perform(async () => { await ordersApi!.complete(order.id, orderResultReference.trim() || null); setOrderResultReference(""); }, "Order completed.")}>Complete</button></>}
-                {canOrderReplace && ["DRAFT","SUBMITTED","ACCEPTED","IN_PROGRESS"].includes(order.statusCode) && <div className="clinical-create-grid">
-                  <label>Replacement order number<input value={replacementOrderNumber} onChange={event => setReplacementOrderNumber(event.target.value)} placeholder="New unique order number"/></label>
-                  <label>Replacement reason<input value={replacementReason} onChange={event => setReplacementReason(event.target.value)} placeholder="Required reason for replacing this order"/></label>
-                  <button disabled={busy || !replacementReason.trim()} onClick={() => void perform(async () => {
-                    await ordersApi!.replace(order.id, replacementOrderNumber.trim() || "ORD-REPL-" + crypto.randomUUID().slice(0, 8).toUpperCase(), replacementReason.trim());
-                    setReplacementOrderNumber(""); setReplacementReason("");
-                  }, "Prior order cancelled and linked replacement draft created.")}>Replace order</button>
-                </div>}
                 {canOrderCancel && !["COMPLETED","CANCELLED","REJECTED"].includes(order.statusCode) && <button disabled={busy || !orderReason.trim()} onClick={() => void perform(() => ordersApi!.cancel(order.id, orderReason.trim()), "Order cancelled.")}>Cancel</button>}
               </div>
               {canOrderRead && ["LABORATORY","IMAGING"].includes(order.categoryCode) && (order.statusCode === "IN_PROGRESS" || order.statusCode === "COMPLETED") && <ClinicalOrderResultsPanel organizationId={organizationId} branchId={branchId} order={order} canRead={canOrderRead} canExecute={canOrderExecute} canReview={permissions.includes("ORDER.DEPARTMENT_REVIEW")} onUpdated={() => void loadAll()}/>}
