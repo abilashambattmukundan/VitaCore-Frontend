@@ -14,14 +14,14 @@ Provide a hospital-wide operations command centre for leadership and operations 
 
 ## Reuse and no-duplication constraints
 - Smart Queue remains the sole owner of queue tokens and patient flow state.
-- Admission & Beds remains the sole owner of ADT, bed placement, transfer and discharge preview.
+- Admission & Beds remains the sole owner of live ADT, bed placement, transfer, discharge and housekeeping workflows.
 - Workforce remains the sole owner of staff, shifts, attendance and leave preview.
 - Patient Safety remains the owner of safety incident review.
 - Do not create duplicate notification, inventory, asset, ADT or queue engines.
 - Asset, inventory, facilities, blood bank, emergency department and insurance operations are not claimed as implemented by this command centre.
 
 ## Backend and production boundary
-The current backend branch does not expose production hospital-operations read models, ADT/bed lifecycle, Smart Queue, workforce attendance, asset registry, inventory ledger, maintenance, emergency department, blood bank or notification APIs. The command centre therefore derives an explicitly fictional read-only snapshot from the existing frontend sample providers. It performs no live clinical or administrative transactions.
+The backend now exposes the Stage 5A branch-scoped ADT and bed lifecycle APIs. The Admission & Beds workspace consumes those APIs for wards, beds, admissions, transfers, discharge and housekeeping. The hospital operations command centre remains a read-only sample snapshot until production read models, Smart Queue, workforce attendance, asset registry, inventory ledger, maintenance, emergency department, blood bank and notification APIs are available. The command centre does not perform live clinical or administrative transactions.
 
 ## Production gates
 1. Authorised operations read model with tenant, branch, department and role filtering.
