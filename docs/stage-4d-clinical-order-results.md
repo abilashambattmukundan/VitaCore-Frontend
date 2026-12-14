@@ -1,0 +1,27 @@
+# Stage 4D — Clinical order results and amendments
+
+## Delivered first slice
+
+- Typed API methods for listing, recording and amending clinical order results.
+- Laboratory and imaging orders expose a result panel in the encounter workspace.
+- Result entry distinguishes preliminary and final status and supports value, report, image-reference and note record types.
+- Type-specific minimum data is enforced by the backend and reflected in the UI.
+- A laboratory or imaging order can be completed only with its current final result record.
+- Amendments are append-only, require a reason, supersede the prior result and update the completed order's current result reference.
+- The UI does not claim LIS or PACS connectivity; the current entry source is explicitly MANUAL.
+
+## Backend contract
+
+- GET /api/v1/organizations/{organizationId}/orders/{orderId}/results
+- POST /api/v1/organizations/{organizationId}/orders/{orderId}/results
+- POST /api/v1/organizations/{organizationId}/orders/{orderId}/results/{resultId}/amend
+
+Result rows are immutable. Corrections create a new result with a supersedes reference. A completed laboratory or imaging order must point to the latest final/amended result. A superseded or preliminary result cannot complete the order.
+
+## Remaining
+
+- Result entry-in-error and replacement-result governance.
+- Department acknowledgement, result review/verification, escalation and SLA workflows.
+- Replacement orders and cancellation/reason policy across all order categories.
+- Governed LIS/PACS adapters, external result provenance validation and inbound message reconciliation.
+- Full end-to-end UI tests across result correction and department handoff.
