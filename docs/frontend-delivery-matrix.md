@@ -5,6 +5,7 @@
 | Workspace | Frontend coverage | Current data / integration boundary |
 |---|---|---|
 | Overview | Hospital summary, service-line indicators, appointments, queue preview, notifications and module shortcuts | Fictional dashboard snapshot |
+| Hospital Operations | Cross-domain command centre, patient-flow pulse, bed occupancy, inpatient census, workforce attendance summary, coordination exceptions and owner-module navigation | Read-only aggregation of existing queue, ADT/bed and workforce preview providers; no duplicate domain engines and no live telemetry |
 | Patients & families | Individual profiles, family roster, validated family-member creation, identity-provider handoff, insurance metadata views and record previews | Fictional preview UI; authenticated patient identity, family API and insurer verification are separate integration requirements |
 | Patient Portal | Family profile switching, appointment request preview, health-record catalogue preview, insurance and consent preference preview, local message drafts | No patient self-service authentication, booking, secure messaging or clinical document delivery; preview actions are explicitly labelled and not presented as submitted clinical transactions |
 | Appointments | Doctor discovery, specialty and visit-mode filters, family-member selection and appointment request preview | Local request state; no slot reservation or clinic notification; backend scheduling contract is not available |
@@ -33,6 +34,7 @@
 - Fictional data is stored under `src/demo`.
 - Feature workspaces import catalogue data through feature-specific provider facades in `src/features/*/providers`.
 - Doctor workspace sample schedules and tasks are isolated in `src/demo/doctor-workspace-catalog.ts` behind the doctors feature provider.
+- Hospital Operations aggregates the existing queue, admission/bed and workforce sample catalogues through `src/features/operations/providers/operations-overview-provider.ts`; it does not own their transactions.
 - The dashboard uses `src/app/providers/dashboard-provider.ts`.
 - This keeps UI imports independent from the demo catalogue location. The current facades still provide local snapshots; replacing them with live APIs requires endpoint contracts, asynchronous loading/error states and server-side authorization.
 - Configuration metadata remains in the Configuration Studio feature catalogue.
@@ -65,5 +67,6 @@ The current repository is a frontend preview, not a live hospital information sy
 15. Server-side configuration, subscription/licensing and feature entitlements.
 16. Clinical intelligence data pipelines, model evaluation, model monitoring and clinical governance for any future clinical AI.
 17. Production integration runtimes, secret management, terminology services, message queues and interoperability conformance testing.
+18. Hospital Operations read models, cross-domain data freshness/provenance, authorised reporting, operational alert acknowledgement and audit.
 
 All data currently shown is fictional. Local workflow actions must not be used to make clinical decisions, deliver care, charge patients, determine insurance coverage or demonstrate regulatory compliance.
