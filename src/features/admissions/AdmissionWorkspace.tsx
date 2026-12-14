@@ -283,7 +283,7 @@ export function AdmissionWorkspace() {
           <div className="admission-bed-top"><span className="admission-bed-icon"><BedDouble size={17}/></span><span className={`admission-status ${b.statusLabel.toLowerCase()}`}>{b.statusLabel}</span></div>
           <h3>{b.bedCode}</h3><p>{b.wardName} · Room {b.roomNumber}</p><small>{b.bedTypeCode}</small>
           {b.patientName ? <div className="admission-bed-patient"><b>{b.patientName}</b><span>{b.patientId} · {b.since}</span></div> :
-            <div className="admission-bed-patient muted"><b>{b.statusCode === "AVAILABLE" ? "Ready for placement" : b.statusCode === "CLEANING" ? "Housekeeping required" : b.statusCode === "MAINTENANCE" ? "Temporarily out of service" : "Held for planned admission"}</b></div>}
+            <div className="admission-bed-patient muted"><b>{b.statusCode === "AVAILABLE" ? "Ready for placement" : b.statusCode === "CLEANING" ? "Housekeeping required" : b.statusCode === "MAINTENANCE" ? "Temporarily out of service" : b.statusCode === "OCCUPIED" ? "Occupied" : "Held for planned admission"}</b></div>}
           {b.statusCode === "CLEANING" && canHousekeep && <button className="admission-inline-action" disabled={busy} onClick={() => markClean(b)}><Check size={13}/> Mark cleaned & ready</button>}
           {b.statusCode === "AVAILABLE" && canCreateAdmission && <button className="admission-inline-action" onClick={() => { setTargetWardId(b.wardId); setTargetBedId(b.id); setDialog("admit"); }}><ChevronRight size={13}/> Use for admission</button>}
           {b.statusCode === "MAINTENANCE" && canManageBeds && <button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "AVAILABLE")}>Return to available</button>}
