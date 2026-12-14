@@ -27,6 +27,8 @@ const visitTypes: { code: QueueVisitType; label: string }[] = [
 const statusClass = (value: string) => value.toLowerCase().replaceAll("_", "-");
 const getPatientName = (patient?: PatientSummary) =>
   patient ? [patient.preferredName || patient.givenName, patient.familyName].filter(Boolean).join(" ") : "Patient record";
+const createIdempotencyKey = () => globalThis.crypto?.randomUUID?.() ??
+  `queue-${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
 
 export function SmartQueueWorkspace() {
   const auth = useAuth();
@@ -160,7 +162,7 @@ export function SmartQueueWorkspace() {
   const checkIn = () => {
     if (!api || !patientId || !departmentId) return;
     void run(async () => {
-      const created = await api.checkIn({ patientId, departmentId, visitTypeCode }, crypto.randomUUID());
+      const created = await api.checkIn({ patientId, departmentId, visitTypeCode }, createIdempotencyKey());
       setSelected(created.id);
       setShowCheckin(false);
       setPatientId("");
