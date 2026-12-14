@@ -15,9 +15,9 @@
 | Patient Safety & Quality | Incident register, severity and review workflow, quality indicators and safety-round checklist | Local preview; no emergency response, statutory reporting or clinical incident system |
 | Smart queue | Check-in, token creation, priority, wait estimates, queue status transitions, department board and call history | Browser-local preview; no kiosk, public display or notification integration |
 | Admission & beds | Ward inventory, admission, bed transfer, discharge pending and cleaning workflow | Browser-local placement state |
-| Laboratory | Test catalogue, order worklist, specimen workflow, result draft and local verification | No analyser, LIS or EHR integration |
-| Radiology | Imaging requests, modality schedule, study states, report drafts and verification preview | No PACS, DICOM or modality integration |
-| Pharmacy | Formulary, batch inventory, expiry/reorder watch, medication request review and stock ledger preview | No prescription validation, dispensing or live inventory |
+| Laboratory | Test catalogue, order worklist, specimen workflow, result draft and local verification; dedicated regression coverage | No analyser, LIS or EHR integration |
+| Radiology | Imaging requests, modality schedule, study states, report drafts and verification preview; dedicated regression coverage | No PACS, DICOM or modality integration |
+| Pharmacy | Formulary, batch inventory, expiry/reorder watch, medication request review and stock ledger preview; dedicated regression coverage | No prescription validation, dispensing or live inventory |
 | Medical records | Longitudinal timeline, document metadata, consent grant/revoke preview, version history and access event history | No secure file storage, server consent enforcement or immutable audit |
 | Billing & insurance | Invoice estimates, local payments/refunds, individual/family policy views, claim lifecycle and reporting | No payment gateway, insurer or accounting integration |
 | Workforce | Staff directory, shifts, attendance, leave review, salary estimates and credential watchlist | No identity provisioning, biometric, payroll or licence validation |
@@ -29,12 +29,17 @@
 | Module directory | Searchable catalogue and navigation to all workspaces | Static module catalogue |
 | Profile & preferences | Profile presentation, theme and local notification preferences | No account or preference service |
 
+| Diagnostics | Cross-service diagnostic directory, lab worklist and imaging summaries, navigation to owning department workflows | Read-only aggregation of Laboratory and Radiology sample providers; cardiac, pulmonary and endoscopy pathways remain planned |
+| Insurance | Policy-member directory, masked membership references, coverage utilisation view, claims status overview and routing to billing | Read-only reuse of Billing policy and claim records; no eligibility, benefits, preauthorisation or payer adjudication integration |
+
 ## Data-provider boundaries
 
 - Fictional data is stored under `src/demo`.
 - Feature workspaces import catalogue data through feature-specific provider facades in `src/features/*/providers`.
 - Doctor workspace sample schedules and tasks are isolated in `src/demo/doctor-workspace-catalog.ts` behind the doctors feature provider.
 - Hospital Operations aggregates the existing queue, admission/bed and workforce sample catalogues through `src/features/operations/providers/operations-overview-provider.ts`; it does not own their transactions.
+- Diagnostics aggregates Laboratory and Radiology providers read-only through `src/features/diagnostics/providers/diagnostics-provider.ts`; it does not own diagnostic orders, results, imaging or reports.
+- Insurance reuses the Billing provider through `src/features/insurance/providers/insurance-provider.ts`; Billing remains the owner of invoices, policy and claim records.
 - The dashboard uses `src/app/providers/dashboard-provider.ts`.
 - This keeps UI imports independent from the demo catalogue location. The current facades still provide local snapshots; replacing them with live APIs requires endpoint contracts, asynchronous loading/error states and server-side authorization.
 - Configuration metadata remains in the Configuration Studio feature catalogue.
@@ -60,6 +65,7 @@ The current repository is a frontend preview, not a live hospital information sy
 8. LIS, analyser connectivity, result verification and reporting.
 9. RIS/PACS, DICOM storage/viewing and imaging integrations.
 10. Formulary, prescription validation, dispensing and inventory ledger.
+11. Insurer eligibility, benefits, policy verification, preauthorisation, claims submission, document exchange and adjudication.
 11. Secure document storage, retention, version control and immutable audit.
 12. Payment gateway, insurer eligibility, claims and accounting.
 13. Workforce identity, attendance devices, payroll and credential validation.
@@ -68,5 +74,6 @@ The current repository is a frontend preview, not a live hospital information sy
 16. Clinical intelligence data pipelines, model evaluation, model monitoring and clinical governance for any future clinical AI.
 17. Production integration runtimes, secret management, terminology services, message queues and interoperability conformance testing.
 18. Hospital Operations read models, cross-domain data freshness/provenance, authorised reporting, operational alert acknowledgement and audit.
+19. Diagnostic service integrations for ECG, pulmonary function, endoscopy and other specialty services, with clinical governance and results lifecycle contracts.
 
 All data currently shown is fictional. Local workflow actions must not be used to make clinical decisions, deliver care, charge patients, determine insurance coverage or demonstrate regulatory compliance.
