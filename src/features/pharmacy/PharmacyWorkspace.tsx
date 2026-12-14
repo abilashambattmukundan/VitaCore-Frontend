@@ -1,5 +1,5 @@
 import {useMemo,useState} from "react";
-import {AlertTriangle,ArrowDownToLine,ArrowUpFromLine,Check,ClipboardCheck,Package,Plus,Search,ShieldAlert,ShieldCheck,Trash2,X} from "lucide-react";
+import {AlertTriangle,ArrowDownToLine,ArrowUpFromLine,Check,ClipboardCheck,Package,Plus,Search,ShieldAlert,ShieldCheck,X} from "lucide-react";
 import {initialMedications,initialMedicationOrders,initialStockMovements,type Medication,type MedicationOrder,type MedicationStatus,type StockMovement} from "../../demo/pharmacy-catalog";
 
 type Tab="Inventory"|"Prescription review"|"Stock movements"|"Formulary";
