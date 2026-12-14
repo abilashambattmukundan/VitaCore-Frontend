@@ -111,17 +111,17 @@ export function AdmissionWorkspace() {
       ...bed,
       wardName: wardMap.get(bed.wardId)?.displayName ?? "Ward unavailable",
       statusLabel: bedLabels[bed.statusCode],
-      patientId: canReadAdmissions ? admission?.patientId : undefined,
-      patientName: canReadAdmissions && admission ? patientName(patient) : undefined,
+      patientId: canReadPatientDetails ? admission?.patientId : undefined,
+      patientName: canReadPatientDetails && admission ? patientName(patient) : undefined,
       since: admission ? new Date(admission.admittedAtUtc).toLocaleString() : undefined,
     };
-  }), [beds, activeAdmissionByBed, patientMap, wardMap, canReadAdmissions]);
+  }), [beds, activeAdmissionByBed, patientMap, wardMap, canReadPatientDetails]);
   const displayAdmissions = useMemo<DisplayAdmission[]>(() => admissions.map(admission => ({
     ...admission,
     patientName: patientName(patientMap.get(admission.patientId)),
     wardName: wardMap.get(admission.wardId)?.displayName ?? "Ward unavailable",
     statusLabel: admissionLabels[admission.statusCode],
-  })), [admissions, patientMap, wardMap]);
+  })), [admissions, patientMap, wardMap, canReadPatientDetails]);
 
   const counts = useMemo(() => ({
     total: beds.length,
@@ -299,7 +299,7 @@ export function AdmissionWorkspace() {
         {canCreateAdmission && <button className="admission-primary" onClick={() => startDialog("admit")}><Plus size={14}/> New admission</button>}</div>
       <div className="admission-record-list">{displayAdmissions.map(a => <article className="admission-record" key={a.id}>
         <div className="admission-record-icon"><ClipboardList size={17}/></div>
-        <div className="admission-record-main"><b>{a.patientName}</b><span>{a.admissionNumber} · {a.patientId}</span><small>{a.admissionReason}</small></div>
+        <div className="admission-record-main"><b>{a.patientName}</b><span>{a.admissionNumber}</span><small>{a.admissionReason}</small></div>
         <div className="admission-record-location"><b>{a.wardName}</b><span>Bed {beds.find(b => b.id === a.bedId)?.bedCode ?? a.bedId} · {new Date(a.admittedAtUtc).toLocaleString()}</span></div>
         <span className={`admission-status ${a.statusCode === "ADMITTED" ? "occupied" : a.statusCode === "DISCHARGED" ? "available" : "cleaning"}`}>{a.statusLabel}</span>
         <div className="admission-record-actions">
