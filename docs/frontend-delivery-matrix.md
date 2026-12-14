@@ -32,6 +32,11 @@
 | Diagnostics | Cross-service diagnostic directory, lab worklist and imaging summaries, navigation to owning department workflows | Read-only aggregation of Laboratory and Radiology sample providers; cardiac, pulmonary and endoscopy pathways remain planned |
 | Insurance | Policy-member directory, masked membership references, coverage utilisation view, claims status overview and routing to billing | Read-only reuse of Billing policy and claim records; no eligibility, benefits, preauthorisation or payer adjudication integration |
 
+| HRMS | Recruitment pipeline, employee lifecycle summary, learning programmes and performance cycles | Fictional HR catalogue; employee profile source is the existing Workforce provider; no recruitment, onboarding, training or performance APIs |
+| Accounts | Chart of accounts, journal review, debit/credit control and receivables summary | Fictional ledger; receivables are derived read-only from Billing; no GL posting, bank reconciliation or statutory accounting |
+| Procurement | Vendor register, departmental requisitions, purchasing lifecycle and source-workspace links | Fictional procurement catalogue; no RFQ, purchase order, goods receipt or inventory mutation |
+| Management | Executive overview of finance, people, patient flow, beds/admissions and procurement with source-workspace navigation | Read-only aggregation of existing feature providers; no live governed reporting, approval authority or cross-domain writes |
+
 ## Data-provider boundaries
 
 - Fictional data is stored under `src/demo`.
@@ -40,6 +45,10 @@
 - Hospital Operations aggregates the existing queue, admission/bed and workforce sample catalogues through `src/features/operations/providers/operations-overview-provider.ts`; it does not own their transactions.
 - Diagnostics aggregates Laboratory and Radiology providers read-only through `src/features/diagnostics/providers/diagnostics-provider.ts`; it does not own diagnostic orders, results, imaging or reports.
 - Insurance reuses the Billing provider through `src/features/insurance/providers/insurance-provider.ts`; Billing remains the owner of invoices, policy and claim records.
+- HRMS reuses Workforce employee profiles read-only; HRMS owns talent acquisition, learning and performance previews while Workforce owns attendance, rosters and leave.
+- Accounts derives patient receivables read-only from Billing; Accounts does not duplicate patient invoices or payment capture.
+- Procurement owns sourcing and purchase requests; Pharmacy/Inventory remain the stock and batch owners.
+- Management aggregates existing feature providers read-only and routes users to source workspaces; it owns no cross-domain transactions.
 - The dashboard uses `src/app/providers/dashboard-provider.ts`.
 - This keeps UI imports independent from the demo catalogue location. The current facades still provide local snapshots; replacing them with live APIs requires endpoint contracts, asynchronous loading/error states and server-side authorization.
 - Configuration metadata remains in the Configuration Studio feature catalogue.
@@ -69,6 +78,9 @@ The current repository is a frontend preview, not a live hospital information sy
 11. Secure document storage, retention, version control and immutable audit.
 12. Payment gateway, insurer eligibility, claims and accounting.
 13. Workforce identity, attendance devices, payroll and credential validation.
+14. Enterprise HRMS recruitment, employee lifecycle, contracts, onboarding, learning, performance and statutory HR records.
+15. General ledger, chart of accounts, journal posting, bank reconciliation, accounts payable/receivable, period close and statutory finance reporting.
+16. Procurement vendor due diligence, RFQ, quotation evaluation, purchase approvals, purchase orders, goods receipt and inventory hand-off.
 14. Security monitoring, managed devices, session control and incident response.
 15. Server-side configuration, subscription/licensing and feature entitlements.
 16. Clinical intelligence data pipelines, model evaluation, model monitoring and clinical governance for any future clinical AI.
