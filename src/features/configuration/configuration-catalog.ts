@@ -38,7 +38,7 @@ export const moduleCatalog = [
   {id:"postnatal",label:"Postnatal care",description:"Postnatal follow-up and family support",group:"Clinical"},
   {id:"home-visits",label:"Home visits",description:"Home-care visit planning and coordination",group:"Operations"},
   {id:"care-coordination",label:"Home-care coordination",description:"Caregiver assignment and visit follow-up",group:"Operations"},
-  {id:"ecosystem-services",label:"Advanced ecosystem",description:"Veterinary, home healthcare and maternity services",group:"Ecosystem"}
+  {id:"ecosystem-services",label:"Advanced ecosystem",description:"Veterinary, home healthcare and maternity services",group:"Ecosystem"},
   {id:"laboratory",label:"Laboratory",description:"Orders, sample tracking and results",group:"Diagnostics"},
   {id:"radiology",label:"Radiology",description:"Imaging orders, reports and DICOM workflow",group:"Diagnostics"},
   {id:"diagnostics",label:"Diagnostics",description:"Diagnostic orders and result review",group:"Diagnostics"},
