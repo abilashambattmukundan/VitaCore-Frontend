@@ -79,7 +79,7 @@ export function SmartQueueWorkspace() {
       const [departmentRows, queueRows, patientRows] = await Promise.all([
         api.listDepartments(signal), api.listEntries(signal), patientApi.listPatients(undefined, signal),
       ]);
-      setDepartments(departmentRows);
+      setDepartments(departmentRows.filter(x => x.isActive));
       setItems(queueRows);
       setPatients(patientRows);
       setSelected(current => current && queueRows.some(x => x.id === current) ? current : queueRows[0]?.id ?? null);
@@ -180,7 +180,7 @@ export function SmartQueueWorkspace() {
       const called = await api.callNext(department);
       if (!called) { noWaitingPatient = true; return; }
       setSelected(called.id);
-    }, "Next patient called. No public display or notification was sent.").then(() => {
+    }, "Next patient called.").then(() => {
       if (noWaitingPatient) setToast("No waiting patient is available in this department.");
     });
   };
@@ -234,9 +234,10 @@ export function SmartQueueWorkspace() {
         {canManageQueue && <div className="queue-action-stack">
           {active.statusCode === "CALLED" && <button className="queue-primary" disabled={busy} onClick={() => updateStatus(active, "IN_CONSULTATION")}><UserCheck size={14}/> Start consultation</button>}
           {active.statusCode === "IN_CONSULTATION" && <button className="queue-primary" disabled={busy} onClick={() => updateStatus(active, "COMPLETED")}><Check size={14}/> Complete visit</button>}
-          {(active.statusCode === "WAITING" || active.statusCode === "CALLED") && <><label className="queue-field-label">Pause reason<input value={statusReason} onChange={e => setStatusReason(e.target.value)} placeholder="Required pause reason"/></label><button className="queue-secondary" disabled={busy || !statusReason.trim()} onClick={() => updateStatus(active, "PAUSED")}><Pause size={14}/> Pause queue entry</button></>}
+          {["WAITING", "CALLED", "PAUSED"].includes(active.statusCode) && <label className="queue-field-label">Action reason<input value={statusReason} onChange={e => setStatusReason(e.target.value)} placeholder="Required for pause or cancellation"/></label>}
+          {(active.statusCode === "WAITING" || active.statusCode === "CALLED") && <button className="queue-secondary" disabled={busy || !statusReason.trim()} onClick={() => updateStatus(active, "PAUSED")}><Pause size={14}/> Pause queue entry</button>}
           {active.statusCode === "PAUSED" && <button className="queue-secondary" disabled={busy} onClick={() => updateStatus(active, "WAITING")}><Play size={14}/> Resume waiting</button>}
-          {["WAITING", "CALLED", "PAUSED"].includes(active.statusCode) && <><label className="queue-field-label">Cancellation reason<input value={statusReason} onChange={e => setStatusReason(e.target.value)} placeholder="Required cancellation reason"/></label><button className="queue-danger" disabled={busy || !statusReason.trim()} onClick={() => updateStatus(active, "CANCELLED")}><X size={14}/> Cancel entry</button></>}
+          {["WAITING", "CALLED", "PAUSED"].includes(active.statusCode) && <button className="queue-danger" disabled={busy || !statusReason.trim()} onClick={() => updateStatus(active, "CANCELLED")}><X size={14}/> Cancel entry</button>}
         </div>}
         <div className="queue-call-history"><b>Recent call history</b>{callHistory.slice(0, 4).map(x => <span key={x.id}><Clock3 size={12}/>{x.token} · {x.patientName} · {new Date(x.calledAtUtc!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>)}{!callHistory.length && <small>No calls recorded yet.</small>}</div>
         <div className="queue-call-history"><b>Queue event history</b>{events.map(event => <span key={event.id}><Clock3 size={12}/>{event.eventCode.replaceAll("_", " ")} · {new Date(event.occurredAtUtc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>)}</div>
