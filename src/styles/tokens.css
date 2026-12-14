@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light;
+  --vc-brand-50: #eaf8f6;
+  --vc-brand-100: #d2f0eb;
+  --vc-brand-500: #139d98;
+  --vc-brand-600: #087d82;
+  --vc-brand-700: #08666b;
+  --vc-text-primary: #172b3b;
+  --vc-text-secondary: #667b89;
+  --vc-text-muted: #8b9aa5;
+  --vc-surface: #ffffff;
+  --vc-surface-subtle: #f5f8fa;
+  --vc-border: #e3ebef;
+  --vc-focus-ring: #139d9870;
+  --vc-danger: #c65353;
+  --vc-success: #218a68;
+  --vc-warning: #b77c2e;
+  --vc-radius-sm: 6px;
+  --vc-radius-md: 10px;
+  --vc-radius-lg: 16px;
+  --vc-radius-xl: 22px;
+  --vc-space-1: 4px;
+  --vc-space-2: 8px;
+  --vc-space-3: 12px;
+  --vc-space-4: 16px;
+  --vc-space-5: 20px;
+  --vc-space-6: 24px;
+  --vc-space-8: 32px;
+  --vc-shadow-sm: 0 2px 8px rgba(23, 43, 59, 0.06);
+  --vc-shadow-md: 0 12px 32px rgba(23, 43, 59, 0.09);
+  --vc-font-body: "DM Sans", sans-serif;
+  --vc-font-display: "Space Grotesk", sans-serif;
+  --vc-motion-fast: 140ms ease;
+  --vc-motion-standard: 220ms ease;
+}
+
+.dark {
+  color-scheme: dark;
+  --vc-brand-50: #173d40;
+  --vc-brand-100: #1e4d50;
+  --vc-brand-500: #69cfc1;
+  --vc-brand-600: #75d7c8;
+  --vc-brand-700: #9be7dc;
+  --vc-text-primary: #e6f0f4;
+  --vc-text-secondary: #b1c1c9;
+  --vc-text-muted: #91a8b4;
+  --vc-surface: #17303d;
+  --vc-surface-subtle: #142a36;
+  --vc-border: #29424e;
+  --vc-focus-ring: #69cfc180;
+  --vc-danger: #f08b8b;
+  --vc-success: #68cba3;
+  --vc-warning: #e4b66f;
+  --vc-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.18);
+  --vc-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.28);
+}

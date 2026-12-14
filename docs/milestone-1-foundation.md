@@ -1,0 +1,50 @@
+# Milestone 1 — Foundation and Design System
+
+## Scope
+
+Milestone 1 establishes the shared application foundation used by all VitaCore workspaces: application shell, responsive layout, theme tokens, accessible reusable primitives, PWA shell behaviour, API transport boundary, automated quality gates and contributor documentation.
+
+## Delivered foundation
+
+- React 19, TypeScript strict mode and Vite application bootstrap.
+- Shared semantic design tokens for light/dark colours, spacing, radii, elevation, typography and motion.
+- Reusable typed Button, Badge and TextField primitives, alongside the existing Panel and MetricCard components.
+- Keyboard-visible focus treatment, skip-to-content navigation, semantic profile-menu trigger and accessible navigation state.
+- Responsive application shell, mobile navigation, theme switching and reduced-motion support.
+- PWA manifest, install prompt, offline shell and static-resource caching only.
+- Shared API client with normalized errors, abort support, multipart handling and same-origin cookie credentials by default.
+- Feature-scoped provider facades that isolate local preview data from UI components and provide a replacement seam for API-backed providers.
+- Vitest/jsdom component and API-client tests, ESLint hooks checks, strict TypeScript checks and production build validation.
+
+## Quality gates
+
+Run locally:
+
+```bash
+npm install
+npm run test
+npm run lint
+npm run typecheck
+npm run build
+```
+
+GitHub Actions runs the same four gates on pushes to the feature branch and pull requests.
+
+## Security and clinical safety boundaries
+
+- The service worker caches only the application shell and static assets; API and authentication paths are excluded.
+- Patient, clinical, identity, credential and other sensitive data must not be stored in browser storage or cached for offline use.
+- The API client does not invent endpoint contracts, persist bearer tokens or treat client-side role presentation as authorization.
+- Feature provider facades remain local preview adapters until authenticated backend contracts, tenant/branch/resource authorization, consent enforcement and server audit are connected.
+- This milestone does not certify the application as a production clinical system or regulatory-compliant medical device.
+
+## Acceptance criteria
+
+- [x] Shared responsive application shell and theme support are present.
+- [x] Design tokens and typed reusable UI primitives are available.
+- [x] Keyboard focus, skip navigation and form validation semantics are supported.
+- [x] PWA offline behaviour is limited to static shell resources.
+- [x] Feature data-provider replacement boundaries and shared API transport are documented.
+- [x] Automated component and API transport tests are included.
+- [x] CI is configured to run tests, lint, strict typecheck and production build.
+- [ ] Final acceptance awaits successful GitHub Actions execution of all four gates on this commit.

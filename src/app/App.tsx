@@ -93,13 +93,14 @@ export default function App() {
   const filteredNavigation = navigation.filter(item => item.label.toLowerCase().includes(search.toLowerCase()));
 
   return <div className={dark ? "app-shell dark" : "app-shell"}>
+    <a className="skip-link" href="#main-content">Skip to main content</a>
     <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     {sidebarOpen && <button className="scrim" aria-label="Close navigation" onClick={()=>setSidebarOpen(false)}/>}
     <aside className={sidebarOpen ? "sidebar sidebar-open" : "sidebar"}>
       <div className="brand-lockup"><div className="brand-mark"><HeartPulse size={21}/></div><div><strong>HuNova <span>VitaCore</span></strong><small>HEALTHCARE INTELLIGENCE</small></div><button className="icon-button sidebar-close" aria-label="Close menu" onClick={()=>setSidebarOpen(false)}><X size={18}/></button></div>
       <div className="tenant-card"><div className="tenant-avatar">NH</div><div className="tenant-copy"><strong>Northstar Health</strong><span>Multispecialty · Kerala</span></div><ChevronDown size={15}/></div>
       <div className="nav-label">WORKSPACE</div>
-      <nav className="side-nav" aria-label="Main navigation">{filteredNavigation.map(item=>{const Icon=item.icon;return <button key={item.label} className={active===item.label?"nav-item nav-active":"nav-item"} onClick={()=>{setActive(item.label);setSidebarOpen(false)}}><Icon size={17}/><span>{item.label}</span></button>})}</nav>
+      <nav className="side-nav" aria-label="Main navigation">{filteredNavigation.map(item=>{const Icon=item.icon;return <button key={item.label} className={active===item.label?"nav-item nav-active":"nav-item"} aria-current={active===item.label?"page":undefined} onClick={()=>{setActive(item.label);setSidebarOpen(false)}}><Icon size={17}/><span>{item.label}</span></button>})}</nav>
       <div className="nav-label secondary-label">PLATFORM</div>
       <button className={active==="Configuration Studio"?"nav-item nav-active":"nav-item"} onClick={()=>setActive("Configuration Studio")}><Settings2 size={17}/><span>Configuration Studio</span></button>
       <button className={active==="Sentinel Security"?"nav-item nav-active":"nav-item"} onClick={()=>setActive("Sentinel Security")}><ShieldCheck size={17}/><span>Sentinel Security</span><i className="status-dot"/></button>
@@ -107,11 +108,11 @@ export default function App() {
       <button className={active==="Integration Hub"?"nav-item nav-active":"nav-item"} onClick={()=>setActive("Integration Hub")}><Link2 size={17}/><span>Integration Hub</span></button>
       <div className="sidebar-bottom">
         <div className="support-card"><div className="support-icon"><CircleHelp size={17}/></div><div><strong>Need a hand?</strong><span>Visit VitaCore support</span></div><ChevronRight size={15}/></div>
-        <div className="profile-row" onClick={()=>setProfileOpen(!profileOpen)} role="button" tabIndex={0} onKeyDown={e=>e.key==="Enter"&&setProfileOpen(!profileOpen)}><div className="profile-avatar">AM</div><div className="profile-copy"><strong>Alex Morgan</strong><span>Hospital Administrator</span></div><ChevronDown size={15}/></div>
-        {profileOpen&&<div className="profile-menu"><button onClick={()=>setActive("My profile")}>My profile</button><button onClick={()=>setActive("Preferences")}>Preferences</button>{canInstall&&<button onClick={()=>void install()}>Install VitaCore</button>}{installed&&<button disabled>App installed</button>}<button onClick={()=>setActive("Sign out")}>Sign out</button></div>}
+        <button type="button" className="profile-row" aria-expanded={profileOpen} aria-controls="profile-menu" onClick={()=>setProfileOpen(!profileOpen)}><div className="profile-avatar">AM</div><div className="profile-copy"><strong>Alex Morgan</strong><span>Hospital Administrator</span></div><ChevronDown size={15}/></button>
+        {profileOpen&&<div className="profile-menu" id="profile-menu"><button onClick={()=>setActive("My profile")}>My profile</button><button onClick={()=>setActive("Preferences")}>Preferences</button>{canInstall&&<button onClick={()=>void install()}>Install VitaCore</button>}{installed&&<button disabled>App installed</button>}<button onClick={()=>setActive("Sign out")}>Sign out</button></div>}
       </div>
     </aside>
-    <main className="main-area">
+    <main id="main-content" className="main-area" tabIndex={-1}>
       <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={()=>setSidebarOpen(true)}><Menu size={20}/></button><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14}/><strong>{active}</strong></div></div>
         <div className="topbar-actions"><label className="search-box"><Search size={16}/><input ref={searchRef} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&filteredNavigation[0]){setActive(filteredNavigation[0].label);setSearch("");}}} placeholder="Search workspace..." aria-label="Search navigation"/><kbd>⌘ K</kbd></label><button className="icon-button theme-toggle" aria-label="Toggle theme" onClick={()=>setDark(!dark)}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
         <div className="notification-wrap"><button className="icon-button notification-button" aria-label="Notifications" onClick={()=>setNoticeOpen(!noticeOpen)}><Bell size={18}/><i/></button>{noticeOpen&&<div className="notification-popover"><strong>Notifications</strong>{notifications.map(item=><div className="notice-item" key={item.title}><b>{item.title}</b><span>{item.detail}</span></div>)}</div>}</div><div className="topbar-date"><CalendarDays size={15}/> Monday, 14 Dec</div></div>

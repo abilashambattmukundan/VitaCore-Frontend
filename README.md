@@ -59,6 +59,8 @@ All names, patient IDs, metrics, appointments, insurance balances and records cu
 ```bash
 npm install
 npm run dev
+npm run test
+npm run lint
 npm run typecheck
 npm run build
 ```
