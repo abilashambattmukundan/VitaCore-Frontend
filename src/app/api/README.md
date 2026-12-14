@@ -51,6 +51,6 @@ Never connect a feature to guessed endpoints. Each domain must have an agreed co
 
 The authenticated Clinical Workspace uses `createClinicalApi` and the shared API client. The client supplies the current bearer token, selected organization and branch headers. Effective permissions are checked by the API; the frontend additionally gates clinical actions using the resolved `CLINICAL.READ` and `CLINICAL.MANAGE` permissions.
 
-Clinical routes are documented in the backend `docs/frontend-integration-contract.md` under Stage 3. The frontend supports encounter listing/creation, observations, draft notes and signing, diagnoses, draft medication plans, cancellation and completion. The clinical workspace no longer reads from the fictional `clinical-catalog` preview provider.
+Clinical routes are documented in the backend `docs/frontend-integration-contract.md` under Stage 3. The frontend supports encounter listing/creation, observations, draft notes, author-only draft updates and signing, diagnoses, draft medication plans, cancellation and completion. The clinical workspace no longer reads from the fictional `clinical-catalog` preview provider.
 
 Do not interpret a draft medication plan as a prescription. The current contract does not implement medication catalog validation, allergy checking, e-prescribing or pharmacy hand-off. Signed notes are immutable in this stage; correction/amendment workflows are not yet implemented.

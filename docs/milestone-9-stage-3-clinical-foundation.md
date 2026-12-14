@@ -4,7 +4,7 @@
 
 - Branch-scoped encounter listing, creation, detail, completion and cancellation.
 - Clinical observations with value, unit, effective time and authenticated recorder.
-- Draft clinical notes with author attribution and a sign action. Signed notes are immutable.
+- Draft clinical notes with author attribution, author-only draft updates and a sign action. Signed notes are immutable.
 - Coded diagnosis records with primary-diagnosis uniqueness guard.
 - Draft-only medication plans. No prescription or dispensing lifecycle is implied.
 - Dedicated `CLINICAL.READ` and `CLINICAL.MANAGE` authorization policies.

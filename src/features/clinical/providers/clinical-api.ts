@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from "../../../app/api/api-client";
+import { apiGet, apiPost, apiPut } from "../../../app/api/api-client";
 
 export type ClinicalEncounter = {
   id: string; patientId: string; encounterNumber: string; encounterType: string;
@@ -44,6 +44,7 @@ export function createClinicalApi(context: ClinicalContext) {
     listNotes: (id: string) => get<ClinicalNote[]>(path(context.organizationId, id, "/notes")),
     addNote: (id: string, input: { noteType: string; subjective: string | null; objective: string | null; assessment: string | null; plan: string | null }) =>
       post<ClinicalNote>(path(context.organizationId, id, "/notes"), input),
+    updateNote: (id: string, noteId: string, input: { noteType: string; subjective: string | null; objective: string | null; assessment: string | null; plan: string | null }) => apiPut<ClinicalNote>(path(context.organizationId, id, `/notes/${encodeURIComponent(noteId)}`), input, undefined, headers),
     signNote: (id: string, noteId: string) => post<ClinicalNote>(path(context.organizationId, id, `/notes/${encodeURIComponent(noteId)}/sign`), {}),
     listDiagnoses: (id: string) => get<ClinicalDiagnosis[]>(path(context.organizationId, id, "/diagnoses")),
     addDiagnosis: (id: string, input: { codingSystem: string; code: string; display: string; categoryCode: string; isPrimary: boolean }) =>

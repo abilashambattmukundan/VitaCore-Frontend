@@ -71,6 +71,11 @@ export function ClinicalWorkspace() {
     } finally { setLoading(false); }
   }, [clinicalApi, patientApi, canRead]);
 
+  useEffect(() => {
+    setEncounters([]); setPatients([]); setSelectedId("");
+    setObservations([]); setNotes([]); setDiagnoses([]); setMedications([]);
+  }, [organizationId, branchId]);
+
   useEffect(() => { void loadAll(); }, [loadAll]);
 
   const loadSelected = useCallback(async (id: string) => {
@@ -171,7 +176,10 @@ export function ClinicalWorkspace() {
               <label>Assessment<textarea rows={3} value={noteAssessment} onChange={event => setNoteAssessment(event.target.value)}/></label>
               <label>Plan<textarea rows={3} value={notePlan} onChange={event => setNotePlan(event.target.value)}/></label>
               <button disabled={busy || ![noteSubjective,noteObjective,noteAssessment,notePlan].some(value => value.trim())} onClick={() => void perform(async () => {
-                await clinicalApi!.addNote(selected.id, { noteType: "CONSULTATION", subjective: noteSubjective || null, objective: noteObjective || null, assessment: noteAssessment || null, plan: notePlan || null });
+                const input = { noteType: "CONSULTATION", subjective: noteSubjective || null, objective: noteObjective || null, assessment: noteAssessment || null, plan: notePlan || null };
+                const existingDraft = notes.find(note => note.statusCode === "DRAFT");
+                if (existingDraft) await clinicalApi!.updateNote(selected.id, existingDraft.id, input);
+                else await clinicalApi!.addNote(selected.id, input);
               }, "Clinical note draft saved.")}><Plus size={14}/> Save note draft</button></>}
             <div className="clinical-record-list">{notes.map(note => <article key={note.id}><div className="clinical-encounter-top"><b>{note.noteType}</b><span className={"encounter-status " + note.statusCode.toLowerCase()}>{note.statusCode}</span></div>
               {note.subjective && <p><b>Subjective:</b> {note.subjective}</p>}{note.objective && <p><b>Objective:</b> {note.objective}</p>}
