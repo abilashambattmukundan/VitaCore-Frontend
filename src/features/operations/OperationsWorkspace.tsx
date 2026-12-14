@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, ArrowRight, BedDouble, CheckCircle2, ClipboardList, Clock3, LayoutDashboard, ShieldAlert, Users, Workflow } from "lucide-react";
-import { getDepartmentPulse, getOperationsSummary, operationalDepartments, operationsSnapshot, type OperationalDepartment } from "./providers/operations-overview-provider";
+import { getDepartmentPulse, getOperationsSummary, operationalDepartments, type OperationalDepartment } from "./providers/operations-overview-provider";
 
 interface OperationsWorkspaceProps { onNavigate: (workspace: string) => void; }
 const percent = (value: number, total: number) => total ? Math.round(value / total * 100) : 0;
