@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiGet, apiPost } from "./api-client";
+import { ApiError, apiGet, apiPost, clearApiRequestContext, configureApiRequestContext } from "./api-client";
 
 const fetchMock = vi.fn();
 
@@ -33,6 +33,26 @@ describe("central API client", () => {
     }));
     const requestHeaders = fetchMock.mock.calls[0][1].headers as Headers;
     expect(requestHeaders.get("content-type")).toBe("application/json");
+  });
+
+  it("attaches bearer token and selected organization and branch context", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true }));
+    configureApiRequestContext({ getAccessToken: async () => "signed-token", organizationId: "org-1", branchId: "branch-1" });
+    await apiGet("identity/me");
+    const headers = fetchMock.mock.calls[0][1].headers as Headers;
+    expect(headers.get("authorization")).toBe("Bearer signed-token");
+    expect(headers.get("X-Organization-Id")).toBe("org-1");
+    expect(headers.get("X-Branch-Id")).toBe("branch-1");
+  });
+
+  it("clears stale organization and branch selectors", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true }));
+    configureApiRequestContext({ organizationId: "old-org", branchId: "old-branch" });
+    clearApiRequestContext();
+    await apiGet("health");
+    const headers = fetchMock.mock.calls[0][1].headers as Headers;
+    expect(headers.has("X-Organization-Id")).toBe(false);
+    expect(headers.has("X-Branch-Id")).toBe(false);
   });
 
   it("returns undefined for successful no-content responses", async () => {
