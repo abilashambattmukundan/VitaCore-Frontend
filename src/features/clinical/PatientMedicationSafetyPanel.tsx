@@ -131,11 +131,14 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
         <div className="clinical-encounter-top"><b>{item.sourceCode}</b><span className={"encounter-status " + item.statusCode.toLowerCase().replaceAll("_","-")}>{item.statusCode.replaceAll("_"," ")}</span></div>
         <small>{new Date(item.reconciledAtUtc).toLocaleString()} · version {item.version} · {item.sourceReference ?? "No external reference"}</small>
         <button disabled={busy} onClick={() => setSelectedReconciliationId(item.id)}>View snapshot</button>
-        {item.statusCode === "RECONCILIATION_REQUIRED" && <button disabled={busy} onClick={() => void run(() => api.reviewReconciliation(patientId, item.id), "Medication reconciliation review recorded.")}>Mark reviewed</button>}
+        {item.statusCode === "RECONCILIATION_REQUIRED" && <>
+          <button disabled={busy} onClick={() => void run(() => api.reviewReconciliation(patientId, item.id, "REVIEWED_NO_CURRENT_MEDICATION"), "Reviewed no current medication decision recorded.")}>Review: no current medication</button>
+          <button disabled={busy} onClick={() => void run(() => api.reviewReconciliation(patientId, item.id, "MEDICATIONS_RECORDED"), "Medications recorded decision confirmed.")}>Review: medications recorded</button>
+        </>}
       </article>)}{!reconciliations.length && <p className="clinical-empty">Medication history has not been reconciled. Missing history is not evidence that the patient takes no medication.</p>}</div>
       {selectedReconciliation && <div className="clinical-section">
         <h3>Medication statements · {selectedReconciliation.statusCode}</h3>
-        {selectedReconciliation.statusCode !== "REVIEWED" && <div className="clinical-create-grid">
+        {!["REVIEWED_NO_CURRENT_MEDICATION", "MEDICATIONS_RECORDED"].includes(selectedReconciliation.statusCode) && <div className="clinical-create-grid">
           <label>Medication<input value={medication} onChange={e => setMedication(e.target.value)} placeholder="Medication name"/></label>
           <label>Dose<input value={dose} onChange={e => setDose(e.target.value)} placeholder="Dose as reported"/></label>
           <label>Source<select value={medicationSource} onChange={e => setMedicationSource(e.target.value)}><option value="PATIENT_REPORTED">Patient reported</option><option value="CAREGIVER_REPORTED">Caregiver reported</option><option value="EXTERNAL_RECORD">External record</option><option value="PHARMACY_RECORD">Pharmacy record</option></select></label>
