@@ -57,7 +57,7 @@ export function PatientRegistryWorkspace() {
   const [familyNameInput, setFamilyNameInput] = useState("");
   const [familyPatientId, setFamilyPatientId] = useState("");
   const [relationshipCode, setRelationshipCode] = useState("SELF");
-  const [isPrimaryContact, setIsPrimaryContact] = useState(true);
+  const [isPrimaryContact, setIsPrimaryContact] = useState(true);\n  const [familyMemberPatientId, setFamilyMemberPatientId] = useState("");\n  const [familyMemberRelationship, setFamilyMemberRelationship] = useState("CHILD");\n  const [familyMemberPrimary, setFamilyMemberPrimary] = useState(false);
   const [consentScope, setConsentScope] = useState("CLINICAL_RECORD");
   const [consentPurpose, setConsentPurpose] = useState("DIRECT_CARE");
   const [evidenceReference, setEvidenceReference] = useState("");
@@ -153,6 +153,28 @@ export function PatientRegistryWorkspace() {
     finally { setSaving(false); }
   }
 
+  async function addFamilyMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!api || !selectedFamilyId || !canManageFamilies || !familyMemberPatientId) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api.addFamilyMember(selectedFamilyId, {
+        patientId: familyMemberPatientId,
+        relationshipCode: familyMemberRelationship,
+        isPrimaryContact: familyMemberPrimary,
+      });
+      const [details] = await Promise.all([
+        api.getFamily(selectedFamilyId),
+        loadDirectory(),
+      ]);
+      setFamilyDetails(details);
+      setFamilyMemberPatientId("");
+      setFamilyMemberPrimary(false);
+      setNotice("Patient linked to the family group. Family membership does not grant representative access.");
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setSaving(false); }
+  }
+
   async function grantConsent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!api || !selectedPatient || !canManage) return;
@@ -230,7 +252,14 @@ export function PatientRegistryWorkspace() {
         <button className="button button-primary" type="submit" disabled={saving || !familyPatientId}><Plus size={14}/>{saving ? "Creating…" : "Create family and link patient"}</button>
       </form>}
       {families.length === 0 ? <div className="registry-empty">No family groups are linked to patients in this branch.</div> : <div className="registry-family-list">{families.map(family => <button key={family.id} className={selectedFamilyId === family.id ? "registry-family-card selected" : "registry-family-card"} onClick={() => setSelectedFamilyId(family.id)}><span><strong>{family.displayName}</strong><small>{family.familyNumber}</small></span><b>{family.memberCount} members</b></button>)}</div>}
-      {familyDetails && <div className="registry-family-details"><h3>{familyDetails.displayName} · Members</h3>{familyDetails.members.map(member => <div key={member.patientId}><span><strong>{member.givenName} {member.familyName}</strong><small>{member.medicalRecordNumber} · {member.relationshipCode}</small></span>{member.isPrimaryContact && <span className="registry-primary">Primary contact</span>}</div>)}</div>}
+      {familyDetails && <div className="registry-family-details"><h3>{familyDetails.displayName} · Members</h3>{familyDetails.members.map(member => <div key={member.patientId}><span><strong>{member.givenName} {member.familyName}</strong><small>{member.medicalRecordNumber} · {member.relationshipCode}</small></span>{member.isPrimaryContact && <span className="registry-primary">Primary contact</span>}</div>)}
+        {canManageFamilies && <form className="registry-member-form" onSubmit={addFamilyMember}>
+          <label>Link another patient<select value={familyMemberPatientId} onChange={event => setFamilyMemberPatientId(event.target.value)} required><option value="">Select patient</option>{patients.filter(patient => !familyDetails.members.some(member => member.patientId === patient.id)).map(patient => <option key={patient.id} value={patient.id}>{fullName(patient)} · {patient.medicalRecordNumber}</option>)}</select></label>
+          <label>Relationship<select value={familyMemberRelationship} onChange={event => setFamilyMemberRelationship(event.target.value)}>{relationshipOptions.map(code => <option key={code}>{code}</option>)}</select></label>
+          <label className="registry-check"><input type="checkbox" checked={familyMemberPrimary} onChange={event => setFamilyMemberPrimary(event.target.checked)}/> Primary contact</label>
+          <button className="button button-primary" type="submit" disabled={saving || !familyMemberPatientId}><Plus size={14}/> Link patient</button>
+        </form>}
+      </div>}
     </section> : <section className="registry-panel">
       <div className="registry-panel-heading"><div><span className="section-kicker">CONSENT GOVERNANCE</span><h2>Patient consent records</h2><p>Grant and revoke organization-managed consent records. Each mutation is audit logged.</p></div></div>
       <label className="registry-patient-select">Patient<select value={selectedPatientId} onChange={event => setSelectedPatientId(event.target.value)}><option value="">Select patient</option>{patients.map(patient => <option key={patient.id} value={patient.id}>{fullName(patient)} · {patient.medicalRecordNumber}</option>)}</select></label>
