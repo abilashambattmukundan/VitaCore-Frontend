@@ -38,6 +38,26 @@ export type ClinicalOrder = {
   version: number;
 };
 
+export type ClinicalOrderResult = {
+  id: string; orderId: string; patientId: string; encounterId: string;
+  resultTypeCode: "VALUE" | "REPORT" | "IMAGE_REFERENCE" | "NOTE";
+  statusCode: "PRELIMINARY" | "FINAL" | "AMENDED" | "ENTERED_IN_ERROR";
+  display: string; resultCode: string | null; value: string | null; unit: string | null;
+  interpretationCode: string | null; summary: string | null; sourceCode: string;
+  sourceReference: string | null; observedAtUtc: string | null; recordedAtUtc: string;
+  recordedByIdentityId: string; supersedesResultId: string | null;
+  amendmentReason: string | null; version: number;
+};
+export type CreateClinicalOrderResultInput = {
+  resultTypeCode: ClinicalOrderResult["resultTypeCode"];
+  statusCode: "PRELIMINARY" | "FINAL";
+  display: string; resultCode: string | null; value: string | null; unit: string | null;
+  interpretationCode: string | null; summary: string | null; sourceCode: string;
+  sourceReference: string | null; observedAtUtc: string | null;
+};
+export type AmendClinicalOrderResultInput = Omit<CreateClinicalOrderResultInput, "statusCode"> & {
+  amendmentReason: string;
+};
 export type ClinicalOrderContext = { organizationId: string; branchId: string };
 export type CreateClinicalOrderInput = {
   patientId: string;
@@ -99,6 +119,17 @@ export function createClinicalOrdersApi(context: ClinicalOrderContext) {
     reject: (id: string, reason: string) => post<ClinicalOrder>(
       `${base(context.organizationId)}/${encodeURIComponent(id)}/reject`, { reason, resultReference: null },
     ),
+    listResults: (id: string) => get<ClinicalOrderResult[]>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/results`,
+    ),
+    createResult: (id: string, input: CreateClinicalOrderResultInput) => post<ClinicalOrderResult>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/results`, input,
+    ),
+    amendResult: (id: string, resultId: string, input: AmendClinicalOrderResultInput) =>
+      post<ClinicalOrderResult>(
+        `${base(context.organizationId)}/${encodeURIComponent(id)}/results/${encodeURIComponent(resultId)}/amend`,
+        input,
+      ),
     requestMedicationSafetyAssessment: (id: string) => post<never>(
       `${base(context.organizationId)}/${encodeURIComponent(id)}/medication-safety-assessments`, {},
     ),
