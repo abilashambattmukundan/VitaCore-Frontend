@@ -60,3 +60,5 @@
 .skip-link:focus { transform: translateY(0); }
 .main-area:focus { outline: none; }
 .profile-row { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+
+.workspace-loading .surface-panel { padding: 24px; color: var(--vc-text-secondary); font: 600 13px var(--vc-font-body); }

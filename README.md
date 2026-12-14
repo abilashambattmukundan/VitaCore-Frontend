@@ -10,6 +10,7 @@ Premium, configurable healthcare operating system frontend.
 
 ## Current implementation
 - Hospital operations overview with responsive shell, theme switching, queue, appointments and department panels.
+- Shared design-token system, typed Button/Badge/TextField primitives, accessible focus treatment and skip navigation; feature workspaces are lazy-loaded.
 - Patient & Family workspace with family roster, linked family identity presentation, individual profiles, identity-verification handoff, insurance document selection, health-record previews and appointment-service selection.
 - Patient Portal workspace with family profile switching, appointment self-service requests, health record library previews, insurance summary, consent preferences and local care-team message drafts.
 - Doctor discovery and appointment request workspace with specialty and visit-mode filters, clinician profiles, family-member selection and local request tracking.

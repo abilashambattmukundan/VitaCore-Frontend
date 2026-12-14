@@ -11,6 +11,7 @@ Milestone 1 establishes the shared application foundation used by all VitaCore w
 - Reusable typed Button, Badge and TextField primitives, alongside the existing Panel and MetricCard components.
 - Keyboard-visible focus treatment, skip-to-content navigation, semantic profile-menu trigger and accessible navigation state.
 - Responsive application shell, mobile navigation, theme switching and reduced-motion support.
+- Lazy-loaded workspace modules with an accessible loading state to keep the initial application bundle lean.
 - PWA manifest, install prompt, offline shell and static-resource caching only.
 - Shared API client with normalized errors, abort support, multipart handling and same-origin cookie credentials by default.
 - Feature-scoped provider facades that isolate local preview data from UI components and provide a replacement seam for API-backed providers.
@@ -42,6 +43,7 @@ GitHub Actions runs the same four gates on pushes to the feature branch and pull
 
 - [x] Shared responsive application shell and theme support are present.
 - [x] Design tokens and typed reusable UI primitives are available.
+- [x] Workspace modules are lazy-loaded behind an accessible suspense boundary.
 - [x] Keyboard focus, skip navigation and form validation semantics are supported.
 - [x] PWA offline behaviour is limited to static shell resources.
 - [x] Feature data-provider replacement boundaries and shared API transport are documented.

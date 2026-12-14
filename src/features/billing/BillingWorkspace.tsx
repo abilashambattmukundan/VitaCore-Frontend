@@ -1,4 +1,4 @@
-import {useMemo,useState} from "react";
+import {useCallback,useMemo,useState} from "react";
 import {ArrowDownToLine,Check,CircleDollarSign,FileText,Plus,RefreshCw,Search,ShieldAlert,ShieldCheck,X} from "lucide-react";
 import {initialClaims,initialInvoices,initialPayments,initialPolicies,type ClaimStatus,type Invoice,type InvoiceLine,type InvoiceStatus,type Payment,type PaymentMethod} from "./providers/billing-provider";
 
@@ -37,9 +37,9 @@ export function BillingWorkspace(){
  const [refundAmount,setRefundAmount]=useState("");
  const [reportPeriod,setReportPeriod]=useState("All time");
  const policies=initialPolicies;
- const balance=(invoice:Invoice)=>Math.max(0,total(invoice)-payments.filter(p=>p.invoiceId===invoice.id&&p.status==="Recorded").reduce((s,p)=>s+p.amount,0));
+ const balance=useCallback((invoice:Invoice)=>Math.max(0,total(invoice)-payments.filter(p=>p.invoiceId===invoice.id&&p.status==="Recorded").reduce((s,p)=>s+p.amount,0)),[payments]);
  const paid=(invoice:Invoice)=>Math.max(0,total(invoice)-balance(invoice));
- const metrics=useMemo(()=>({billed:invoices.filter(i=>i.status!=="Draft"&&i.status!=="Cancelled").reduce((s,i)=>s+total(i),0),collected:payments.filter(p=>p.status==="Recorded").reduce((s,p)=>s+p.amount,0),outstanding:invoices.reduce((s,i)=>s+balance(i),0),pendingClaims:claims.filter(c=>["Draft","Submitted","Under review"].includes(c.status)).length,claimsValue:claims.filter(c=>["Draft","Submitted","Under review"].includes(c.status)).reduce((s,c)=>s+c.requested,0)}),[invoices,payments,claims]);
+ const metrics=useMemo(()=>({billed:invoices.filter(i=>i.status!=="Draft"&&i.status!=="Cancelled").reduce((s,i)=>s+total(i),0),collected:payments.filter(p=>p.status==="Recorded").reduce((s,p)=>s+p.amount,0),outstanding:invoices.reduce((s,i)=>s+balance(i),0),pendingClaims:claims.filter(c=>["Draft","Submitted","Under review"].includes(c.status)).length,claimsValue:claims.filter(c=>["Draft","Submitted","Under review"].includes(c.status)).reduce((s,c)=>s+c.requested,0)}),[invoices,payments,claims,balance]);
  const visibleInvoices=invoices.filter(i=>(statusFilter==="All statuses"||i.status===statusFilter)&&(i.id+" "+i.patientName+" "+i.patientId+" "+i.familyId).toLowerCase().includes(query.toLowerCase()));
  const visibleClaims=claims.filter(c=>(statusFilter==="All statuses"||c.status===statusFilter)&&(c.id+" "+c.patientName+" "+c.payer+" "+c.invoiceId).toLowerCase().includes(query.toLowerCase()));
  const createInvoice=()=>{const q=Number(quantity),price=Number(unitPrice),off=Number(discount),tax=Number(taxRate);if(!patientName.trim()||!patientId.trim()||!description.trim()||!Number.isInteger(q)||q<1||!Number.isFinite(price)||price<0||!Number.isFinite(off)||off<0||!Number.isFinite(tax)||tax<0||tax>100||off>q*price)return;const line:InvoiceLine={id:"LINE-"+Date.now(),description:description.trim(),department,quantity:q,unitPrice:price,taxRate:tax,discount:off};const invoice:Invoice={id:"INV-"+new Date().getFullYear()+"-"+Date.now().toString().slice(-5),patientId:patientId.trim(),patientName:patientName.trim(),familyId:familyId.trim(),branch,issuedOn:new Date().toISOString().slice(0,10),dueOn:new Date(Date.now()+14*86400000).toISOString().slice(0,10),status:"Issued",lines:[line]};setInvoices(current=>[invoice,...current]);setInvoiceDialog(false);setTab("Invoices");setNotice("Invoice created in this browser session only. No accounting ledger or patient account was updated.");};
