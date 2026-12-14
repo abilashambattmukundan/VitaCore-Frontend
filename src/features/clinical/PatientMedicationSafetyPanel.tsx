@@ -19,7 +19,8 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
   const canVerifyAllergies = permissions.includes("ALLERGY.VERIFY");
   const canReconcile = permissions.includes("MEDICATION.RECONCILE");
   const [allergies, setAllergies] = useState<AllergyStatement[]>([]);
-  const [allergyReviews, setAllergyReviews] = useState<AllergyReconciliation[]>([]);\n  const [reconciliations, setReconciliations] = useState<MedicationReconciliation[]>([]);
+  const [allergyReviews, setAllergyReviews] = useState<AllergyReconciliation[]>([]);
+  const [reconciliations, setReconciliations] = useState<MedicationReconciliation[]>([]);
   const [statements, setStatements] = useState<MedicationStatement[]>([]);
   const [selectedReconciliationId, setSelectedReconciliationId] = useState("");
   const [substance, setSubstance] = useState("");
