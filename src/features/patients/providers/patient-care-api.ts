@@ -7,7 +7,11 @@ export type PatientConsent = { id: string; scopeCode: string; purposeCode: strin
 export type GrantPatientConsentInput = { scopeCode: string; purposeCode: string; expiresAtUtc?: string | null; evidenceReference?: string | null };
 export type PatientFamilyMember = { patientId: string; medicalRecordNumber: string; givenName: string; familyName: string; relationshipCode: string; isPrimaryContact: boolean };
 export type PatientFamily = { id: string; familyNumber: string; displayName: string; members: PatientFamilyMember[] };
-export type CreatePatientFamilyInput = { familyNumber: string; displayName: string };
+export type PatientFamilyListItem = { id: string; familyNumber: string; displayName: string; memberCount: number };
+export type CreatePatientFamilyInput = {
+  familyNumber: string; displayName: string; patientId?: string | null;
+  relationshipCode?: string | null; isPrimaryContact?: boolean;
+};
 export type AddPatientFamilyMemberInput = { patientId: string; relationshipCode: string; isPrimaryContact: boolean };
 export type RepresentativeAuthorization = { id: string; patientId: string; representativePatientId: string; authorityCode: string; scopeCode: string; grantedAtUtc: string; expiresAtUtc: string | null; revokedAtUtc: string | null };
 export type GrantRepresentativeInput = { representativePatientId: string; authorityCode: string; scopeCode: string; expiresAtUtc?: string | null; evidenceReference: string };
@@ -22,11 +26,18 @@ export function createPatientCareApi(context: PatientCareContext) {
   const patientsPath = `${organizationPath(context.organizationId)}/patients`;
   const familiesPath = `${organizationPath(context.organizationId)}/patient-families`;
   return {
-    listPatients: (signal?: AbortSignal) => apiGet<PatientSummary[]>(`${patientsPath}/`, signal, headers),
+    listPatients: (search?: string, signal?: AbortSignal) => {
+      const query = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
+      return apiGet<PatientSummary[]>(`${patientsPath}/${query}`, signal, headers);
+    },
     registerPatient: (input: RegisterPatientInput, signal?: AbortSignal) => apiPost<PatientSummary>(`${patientsPath}/`, input, signal, headers),
     listConsents: (patientId: string, signal?: AbortSignal) => apiGet<PatientConsent[]>(`${patientsPath}/${encodeURIComponent(patientId)}/consents`, signal, headers),
     grantConsent: (patientId: string, input: GrantPatientConsentInput, signal?: AbortSignal) => apiPost<PatientConsent>(`${patientsPath}/${encodeURIComponent(patientId)}/consents`, input, signal, headers),
     revokeConsent: (patientId: string, consentId: string, signal?: AbortSignal) => apiPost<void>(`${patientsPath}/${encodeURIComponent(patientId)}/consents/${encodeURIComponent(consentId)}/revoke`, {}, signal, headers),
+    listFamilies: (search?: string, signal?: AbortSignal) => {
+      const query = search?.trim() ? `?search=${encodeURIComponent(search.trim())}` : "";
+      return apiGet<PatientFamilyListItem[]>(`${familiesPath}/${query}`, signal, headers);
+    },
     createFamily: (input: CreatePatientFamilyInput, signal?: AbortSignal) => apiPost<PatientFamily>(`${familiesPath}/`, input, signal, headers),
     getFamily: (familyId: string, signal?: AbortSignal) => apiGet<PatientFamily>(`${familiesPath}/${encodeURIComponent(familyId)}`, signal, headers),
     addFamilyMember: (familyId: string, input: AddPatientFamilyMemberInput, signal?: AbortSignal) => apiPost<PatientFamilyMember>(`${familiesPath}/${encodeURIComponent(familyId)}/members`, input, signal, headers),
