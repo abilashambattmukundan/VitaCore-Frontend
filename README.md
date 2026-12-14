@@ -17,6 +17,7 @@ Premium, configurable healthcare operating system frontend.
 - Nursing & Care Team workspace with patient assignments, acuity labels, care-task tracking, observation entries, shift-handover drafts and a local escalation log.
 - Admission & Bed Management workspace with ward/bed inventory, derived occupancy metrics, admission creation, bed transfers, discharge-pending workflow and housekeeping readiness transitions.
 - Laboratory & Diagnostics workspace with test catalogue, lab order creation, specimen collection and processing states, unverified result entry, local verification and report previews.
+- Radiology & Imaging workspace with imaging requests, X-ray/CT/MRI/ultrasound modalities, local scheduling, acquisition tracking, report drafts, radiologist verification controls and study-status worklists.
 - Demonstration data is isolated from feature UI and must be replaced by API providers before production.
 
 ## Product principles
@@ -28,7 +29,7 @@ Premium, configurable healthcare operating system frontend.
 - Build each feature as a clear boundary with focused components, types, schemas, API services and tests. Keep components comfortably below 700–750 lines.
 
 ## Clinical safety and integration
-All names, patient IDs, metrics, appointments, insurance balances and records currently shown are fictional UI demonstration data. These frontend slices do not perform identity verification, submit insurance claims, reserve real appointment slots, persist tenant configuration, create signed clinical records, issue prescriptions, administer medication, monitor patients, send clinical escalations or access clinical systems. Those actions require authenticated backend APIs, consent enforcement, audit logging and approved integrations.
+All names, patient IDs, metrics, appointments, insurance balances and records currently shown are fictional UI demonstration data. These frontend slices do not perform identity verification, submit insurance claims, reserve real appointment slots, persist tenant configuration, create signed clinical records, issue prescriptions, administer medication, monitor patients, send clinical escalations or access clinical systems. Radiology preview data includes no actual medical images, PACS/DICOM integration or clinical interpretation. Role controls in the frontend are presentation-only and are not authorization boundaries. Those actions require authenticated backend APIs, consent enforcement, audit logging and approved integrations.
 
 ## Local development
 ```bash
