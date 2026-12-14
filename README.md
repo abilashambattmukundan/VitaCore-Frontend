@@ -2,20 +2,32 @@
 
 Premium, configurable healthcare operating system frontend.
 
-## Development
+## Stack
 - React 19 + TypeScript + Vite
-- Tailwind CSS 4
-- Lucide icons
-- Recharts
-- Three.js foundation available for specialty anatomy experiences
-- PWA-ready architecture
-- Demo data isolated behind providers; no clinical backend is connected yet
+- Tailwind CSS 4 foundation and custom responsive design system
+- Lucide icons, Recharts and Three.js foundations
+- PWA architecture planned as a foundation requirement
 
-## Design direction
-Premium hybrid experience: clear clinical light mode, immersive midnight dark mode, restrained glass surfaces, depth, motion and accessible contrast.
+## Current implementation
+- Hospital operations overview with responsive shell, theme switching, queue, appointments and department panels.
+- Patient & Family workspace with family roster, linked family identity presentation, individual profiles, identity-verification handoff, insurance document selection, health-record previews and appointment-service selection.
+- Demonstration data is isolated from feature UI and must be replaced by API providers before production.
 
-## Scope
-This repository is the frontend workspace for patient/family, doctor, nurse, hospital operations, diagnostics, pharmacy, HRMS, finance, insurance, home care, veterinary, configuration studio and security operations portals.
+## Product principles
+- A configurable platform for single-specialty clinics, dental, dermatology/skincare, veterinary, general hospitals and multi-specialty hospital networks.
+- Individual patient identity and records remain distinct, even when patients are connected through a family ID.
+- Family insurance and individual policies must be supported independently.
+- National ID / medical-card verification must happen through approved secure identity providers; never collect or store raw national ID values in ordinary frontend forms.
+- Specialty catalog, departments, care pathways and workflows are tenant-configurable.
+- Build each feature as a clear boundary with focused components, types, schemas, API services and tests. Keep components comfortably below 700–750 lines.
 
-## Clinical safety
-All sample records are fictional demonstration data. UI workflows are prototypes until connected to validated backend services and approved clinical governance.
+## Clinical safety and integration
+All names, patient IDs, metrics, appointments, insurance balances and records currently shown are fictional UI demonstration data. This frontend slice does not perform identity verification, submit insurance claims, book real appointments, or access clinical systems. Those actions require authenticated backend APIs, consent enforcement, audit logging and approved integrations.
+
+## Local development
+```bash
+npm install
+npm run dev
+npm run typecheck
+npm run build
+```
