@@ -129,10 +129,6 @@ export function createClinicalOrdersApi(context: ClinicalOrderContext) {
     cancel: (id: string, reason: string) => post<ClinicalOrder>(
       `${base(context.organizationId)}/${encodeURIComponent(id)}/cancel`, { reason, resultReference: null },
     ),
-    replace: (id: string, orderNumber: string, reason: string) => post<ClinicalOrder>(
-      `${base(context.organizationId)}/${encodeURIComponent(id)}/replace`,
-      { orderNumber, reason }, { "Idempotency-Key": crypto.randomUUID() },
-    ),
     reject: (id: string, reason: string) => post<ClinicalOrder>(
       `${base(context.organizationId)}/${encodeURIComponent(id)}/reject`, { reason, resultReference: null },
     ),
