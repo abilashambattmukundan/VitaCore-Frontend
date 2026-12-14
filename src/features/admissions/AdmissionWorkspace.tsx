@@ -33,6 +33,7 @@ export function AdmissionWorkspace() {
   const canReadBeds = ["ADT.READ", "ADT.MANAGE", "BED.READ", "BED.MANAGE", "HOUSEKEEPING.MANAGE"].some(x => permissions.includes(x));
   const canManageAdmissions = permissions.includes("ADT.MANAGE");
   const canReadPatientDetails = permissions.includes("PATIENT.READ") || permissions.includes("PATIENT.MANAGE");
+  const canCreateAdmission = canManageAdmissions && canReadPatientDetails;
   const canManageBeds = permissions.includes("BED.MANAGE");
   const canHousekeep = permissions.includes("HOUSEKEEPING.MANAGE");
 
@@ -247,7 +248,7 @@ export function AdmissionWorkspace() {
   return <div className="admission-workspace">
     <section className="admission-hero">
       <div><span className="admission-eyebrow"><span/> INPATIENT OPERATIONS · BED MANAGEMENT</span><h1>Every bed, in<br/><em>the right place.</em></h1><p>Coordinate ward capacity, patient placement, transfers and discharge readiness from one operational view.</p></div>
-      <div className="admission-hero-action"><BedDouble size={25}/><b>Ward capacity overview</b><small>{loading ? "Updating operational data" : `${counts.total} beds across ${activeWards.length} wards`}</small>{canManageAdmissions && <button onClick={() => startDialog("admit")}><Plus size={15}/> New admission</button>}</div>
+      <div className="admission-hero-action"><BedDouble size={25}/><b>Ward capacity overview</b><small>{loading ? "Updating operational data" : `${counts.total} beds across ${activeWards.length} wards`}</small>{canCreateAdmission && <button onClick={() => startDialog("admit")}><Plus size={15}/> New admission</button>}</div>
     </section>
     <section className="admission-metrics">
       <div><span>Total beds</span><b>{counts.total}</b><small>Across active wards</small></div>
@@ -255,6 +256,7 @@ export function AdmissionWorkspace() {
       <div><span>Available</span><b>{counts.available}</b><small>Ready for placement</small></div>
       <div><span>Other statuses</span><b>{counts.service}</b><small>Cleaning, reserved or maintenance</small></div>
     </section>
+    {canManageAdmissions && !canReadPatientDetails && <div className="admission-notice error"><ShieldAlert size={15}/><span>Patient read permission is required to select a patient and create an admission.</span></div>}
     {error && <div className="admission-notice error"><ShieldAlert size={15}/><span>{error}</span><button onClick={() => void loadAll()} aria-label="Retry"><RefreshCw size={14}/></button></div>}
     {notice && <div className="admission-notice"><Check size={15}/><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
     <nav className="admission-tabs">
@@ -268,7 +270,7 @@ export function AdmissionWorkspace() {
           <button onClick={() => void loadAll()} disabled={loading || busy}><RefreshCw size={14}/> Refresh</button>
           {canManageAdmissions && <button className="admission-primary" onClick={() => startDialog("ward")}><Plus size={14}/> Add ward</button>}
           {canManageBeds && <button className="admission-primary" onClick={() => startDialog("bed")}><Plus size={14}/> Add bed</button>}
-          {canManageAdmissions && <button className="admission-primary" onClick={() => startDialog("admit")}><Plus size={14}/> Admit patient</button>}
+          {canCreateAdmission && <button className="admission-primary" onClick={() => startDialog("admit")}><Plus size={14}/> Admit patient</button>}
         </div>
       </div>
       <div className="admission-filters">
@@ -283,7 +285,7 @@ export function AdmissionWorkspace() {
           {b.patientName ? <div className="admission-bed-patient"><b>{b.patientName}</b><span>{b.patientId} · {b.since}</span></div> :
             <div className="admission-bed-patient muted"><b>{b.statusCode === "AVAILABLE" ? "Ready for placement" : b.statusCode === "CLEANING" ? "Housekeeping required" : b.statusCode === "MAINTENANCE" ? "Temporarily out of service" : "Held for planned admission"}</b></div>}
           {b.statusCode === "CLEANING" && canHousekeep && <button className="admission-inline-action" disabled={busy} onClick={() => markClean(b)}><Check size={13}/> Mark cleaned & ready</button>}
-          {b.statusCode === "AVAILABLE" && canManageAdmissions && <button className="admission-inline-action" onClick={() => { setTargetWardId(b.wardId); setTargetBedId(b.id); setDialog("admit"); }}><ChevronRight size={13}/> Use for admission</button>}
+          {b.statusCode === "AVAILABLE" && canCreateAdmission && <button className="admission-inline-action" onClick={() => { setTargetWardId(b.wardId); setTargetBedId(b.id); setDialog("admit"); }}><ChevronRight size={13}/> Use for admission</button>}
           {b.statusCode === "MAINTENANCE" && canManageBeds && <button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "AVAILABLE")}>Return to available</button>}
           {b.statusCode === "RESERVED" && canManageBeds && <button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "AVAILABLE")}>Release reservation</button>}
           {b.statusCode === "AVAILABLE" && canManageBeds && <><button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "MAINTENANCE")}><Wrench size={13}/> Mark maintenance</button><button className="admission-inline-action" disabled={busy} onClick={() => changeBedStatus(b, "RESERVED")}>Reserve bed</button></>}
@@ -294,7 +296,7 @@ export function AdmissionWorkspace() {
 
     {tab === "Admissions" && canReadAdmissions && <section className="admission-panel">
       <div className="admission-panel-head"><div><span className="admission-kicker">INPATIENT REGISTER</span><h2>Admission records</h2><p>Review placements, transfers and discharge progression.</p></div>
-        {canManageAdmissions && <button className="admission-primary" onClick={() => startDialog("admit")}><Plus size={14}/> New admission</button>}</div>
+        {canCreateAdmission && <button className="admission-primary" onClick={() => startDialog("admit")}><Plus size={14}/> New admission</button>}</div>
       <div className="admission-record-list">{displayAdmissions.map(a => <article className="admission-record" key={a.id}>
         <div className="admission-record-icon"><ClipboardList size={17}/></div>
         <div className="admission-record-main"><b>{a.patientName}</b><span>{a.admissionNumber} · {a.patientId}</span><small>{a.admissionReason}</small></div>
