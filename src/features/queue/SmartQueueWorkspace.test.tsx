@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SmartQueueWorkspace } from "./SmartQueueWorkspace";
 
@@ -35,6 +35,7 @@ function grant(...permissions: string[]) {
 describe("SmartQueueWorkspace", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal("crypto", { randomUUID: () => "queue-test-idempotency-key" });
     grant("QUEUE.READ", "QUEUE.CHECK_IN", "QUEUE.CALL_NEXT", "QUEUE.MANAGE", "QUEUE.TRIAGE", "PATIENT.READ", "DEPARTMENT.READ");
     mocks.api.listDepartments.mockResolvedValue([department]);
     mocks.api.listEntries.mockResolvedValue([entry]);
@@ -90,4 +91,5 @@ describe("SmartQueueWorkspace", () => {
     expect(mocks.api.listEntries).not.toHaveBeenCalled();
     expect(mocks.patientApi.listPatients).not.toHaveBeenCalled();
   });
+  afterEach(() => vi.unstubAllGlobals());
 });
