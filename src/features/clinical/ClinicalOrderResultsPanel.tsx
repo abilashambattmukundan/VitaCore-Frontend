@@ -2,17 +2,19 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileCheck2, Plus, RefreshCw } from "lucide-react";
 import {
   createClinicalOrdersApi, type ClinicalOrder, type ClinicalOrderResult,
-  type CreateClinicalOrderResultInput,
+  type CreateClinicalOrderResultInput, type ClinicalOrderResultAcknowledgement,
 } from "./providers/clinical-orders-api";
 
 type Props = {
   organizationId: string; branchId: string; order: ClinicalOrder;
-  canRead: boolean; canExecute: boolean; onUpdated: () => void;
+  canRead: boolean; canExecute: boolean; canReview: boolean; onUpdated: () => void;
 };
 
-export function ClinicalOrderResultsPanel({ organizationId, branchId, order, canRead, canExecute, onUpdated }: Props) {
+export function ClinicalOrderResultsPanel({ organizationId, branchId, order, canRead, canExecute, canReview, onUpdated }: Props) {
   const api = useMemo(() => createClinicalOrdersApi({ organizationId, branchId }), [organizationId, branchId]);
   const [results, setResults] = useState<ClinicalOrderResult[]>([]);
+  const [acknowledgements, setAcknowledgements] = useState<ClinicalOrderResultAcknowledgement[]>([]);
+  const [acknowledgementNote, setAcknowledgementNote] = useState("");
   const [resultTypeCode, setResultTypeCode] = useState<CreateClinicalOrderResultInput["resultTypeCode"]>("VALUE");
   const [statusCode, setStatusCode] = useState<"PRELIMINARY" | "FINAL">("FINAL");
   const [display, setDisplay] = useState("");
@@ -37,7 +39,15 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
   const load = useCallback(async () => {
     if (!canRead) return;
     setLoading(true); setError("");
-    try { setResults(await api.listResults(order.id)); }
+    try {
+      const rows = await api.listResults(order.id);
+      setResults(rows);
+      const current = [...rows].reverse().find(result =>
+        ["FINAL", "AMENDED"].includes(result.statusCode) &&
+        !rows.some(next => next.supersedesResultId === result.id),
+      );
+      setAcknowledgements(current ? await api.listResultAcknowledgements(order.id, current.id) : []);
+    }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load order results."); }
     finally { setLoading(false); }
   }, [api, order.id, canRead]);
@@ -134,6 +144,21 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
         : <p className="clinical-form-hint">A current final result is required before this laboratory or imaging order can be completed.</p>}
     </>}
     {order.statusCode === "COMPLETED" && currentFinal && <p className="clinical-form-hint">Current result: {currentFinal.id}. Corrections create a new result and update the order reference.</p>}
+    {currentFinal && <section className="clinical-section">
+      <div className="clinical-section-title"><div><span className="clinical-kicker">DEPARTMENT HANDOFF</span><h4>Result acknowledgements</h4></div></div>
+      <p className="clinical-form-hint">Acknowledgement records receipt by a department member. It is not a clinical interpretation, verification or sign-off.</p>
+      <div className="clinical-record-list">{acknowledgements.map(item => <article key={item.id}>
+        <b>Acknowledged</b><small>{item.acknowledgedByIdentityId} · {new Date(item.acknowledgedAtUtc).toLocaleString()}</small>
+        {item.note && <p>{item.note}</p>}
+      </article>)}{!acknowledgements.length && <p className="clinical-empty">No department acknowledgement has been recorded for this current result.</p>}</div>
+      {canReview && <div className="clinical-create-grid">
+        <label>Acknowledgement note<input value={acknowledgementNote} onChange={e => setAcknowledgementNote(e.target.value)} placeholder="Optional handoff note"/></label>
+        <button disabled={busy} onClick={() => void run(async () => {
+          await api.acknowledgeResult(order.id, currentFinal.id, acknowledgementNote.trim() || null);
+          setAcknowledgementNote("");
+        }, "Department receipt acknowledgement recorded.")}>Acknowledge receipt</button>
+      </div>}
+    </section>}
     <p className="clinical-form-hint">Manual result entry only. No LIS or PACS connection is claimed by this workflow.</p>
   </div>;
 }
