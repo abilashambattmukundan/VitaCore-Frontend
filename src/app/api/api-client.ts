@@ -34,8 +34,8 @@ export async function apiRequest<T>(path:string,options:ApiRequestOptions={}):Pr
  }
  return payload as T;
 }
-export const apiGet=<T>(path:string,signal?:AbortSignal)=>apiRequest<T>(path,{method:"GET",signal});
-export const apiPost=<T>(path:string,body:unknown,signal?:AbortSignal)=>apiRequest<T>(path,{method:"POST",body,signal});
-export const apiPut=<T>(path:string,body:unknown,signal?:AbortSignal)=>apiRequest<T>(path,{method:"PUT",body,signal});
-export const apiPatch=<T>(path:string,body:unknown,signal?:AbortSignal)=>apiRequest<T>(path,{method:"PATCH",body,signal});
-export const apiDelete=<T>(path:string,signal?:AbortSignal)=>apiRequest<T>(path,{method:"DELETE",signal});
+export const apiGet=<T>(path:string,signal?:AbortSignal,headers?:HeadersInit)=>apiRequest<T>(path,{method:"GET",signal,headers});
+export const apiPost=<T>(path:string,body:unknown,signal?:AbortSignal,headers?:HeadersInit)=>apiRequest<T>(path,{method:"POST",body,signal,headers});
+export const apiPut=<T>(path:string,body:unknown,signal?:AbortSignal,headers?:HeadersInit)=>apiRequest<T>(path,{method:"PUT",body,signal,headers});
+export const apiPatch=<T>(path:string,body:unknown,signal?:AbortSignal,headers?:HeadersInit)=>apiRequest<T>(path,{method:"PATCH",body,signal,headers});
+export const apiDelete=<T>(path:string,signal?:AbortSignal,headers?:HeadersInit)=>apiRequest<T>(path,{method:"DELETE",signal,headers});

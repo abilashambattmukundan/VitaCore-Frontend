@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost } from "../../../app/api/api-client";
+import { apiGet, apiPost } from "../../../app/api/api-client";
 
 export type PatientCareContext = { organizationId: string; branchId: string };
 export type PatientSummary = { id: string; medicalRecordNumber: string; givenName: string; familyName: string; preferredName: string | null; dateOfBirth: string };

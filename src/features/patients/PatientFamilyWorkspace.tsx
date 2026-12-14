@@ -29,12 +29,15 @@ export function PatientFamilyWorkspace() {
     [members, query],
   );
 
+  const parsedAge = Number(newAge);
+  const ageIsValid = Number.isInteger(parsedAge) && parsedAge >= 0 && parsedAge <= 120;
+
   function addMember() {
-    if (!newName.trim()) return;
+    if (!newName.trim() || !ageIsValid) return;
     const id = `VC-${1001 + members.length}`;
     const initials = newName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
     setMembers((current) => [...current, {
-      id, initials, name: newName.trim(), relation: newRelation, age: Number(newAge) || 1,
+      id, initials, name: newName.trim(), relation: newRelation, age: parsedAge,
       bloodGroup: "Not recorded", status: "Pending", color: "blue", nationalId: "Not linked",
     }]);
     setSelectedId(id);
@@ -61,6 +64,8 @@ export function PatientFamilyWorkspace() {
     </section>
 
     {notice && <div className="patient-notice"><Check size={15}/>{notice}<button aria-label="Dismiss" onClick={() => setNotice("")}><X size={14}/></button></div>}
+
+    <div className="portal-caution" role="note"><LockKeyhole size={16}/><span>Fictional family profiles and coverage information are shown for interface preview only. No real patient identity, policy, medical record or family relationship is connected.</span></div>
 
     <div className="family-layout">
       <aside className="family-roster surface-panel">
@@ -126,7 +131,7 @@ export function PatientFamilyWorkspace() {
       </div>
     </div>
 
-    {showAdd && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowAdd(false)}><div className="patient-modal" role="dialog" aria-modal="true" aria-labelledby="add-member-title"><div className="modal-heading"><div><span className="section-kicker">FAMILY PROFILE</span><h3 id="add-member-title">Add a family member</h3><p>Create a linked profile. Identity verification can be completed separately.</p></div><button className="icon-button" onClick={() => setShowAdd(false)} aria-label="Close"><X size={17}/></button></div><label>Full name<input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Enter legal name"/></label><div className="modal-field-row"><label>Relationship<select value={newRelation} onChange={(event) => setNewRelation(event.target.value)}><option>Child</option><option>Spouse</option><option>Parent</option><option>Sibling</option><option>Other dependent</option></select></label><label>Age<input type="number" min="0" max="120" value={newAge} onChange={(event) => setNewAge(event.target.value)}/></label></div><div className="modal-hint"><LockKeyhole size={14}/> National identity details are collected only through a secure verification service, not this demo form.</div><div className="modal-actions"><button className="button button-quiet" onClick={() => setShowAdd(false)}>Cancel</button><button className="button button-primary" disabled={!newName.trim()} onClick={addMember}>Add member <Plus size={14}/></button></div></div></div>}
+    {showAdd && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowAdd(false)}><div className="patient-modal" role="dialog" aria-modal="true" aria-labelledby="add-member-title"><div className="modal-heading"><div><span className="section-kicker">FAMILY PROFILE</span><h3 id="add-member-title">Add a family member</h3><p>Create a linked profile. Identity verification can be completed separately.</p></div><button className="icon-button" onClick={() => setShowAdd(false)} aria-label="Close"><X size={17}/></button></div><label>Full name<input value={newName} onChange={(event) => setNewName(event.target.value)} placeholder="Enter legal name"/></label><div className="modal-field-row"><label>Relationship<select value={newRelation} onChange={(event) => setNewRelation(event.target.value)}><option>Child</option><option>Spouse</option><option>Parent</option><option>Sibling</option><option>Other dependent</option></select></label><label>Age<input type="number" min="0" max="120" step="1" value={newAge} aria-invalid={!ageIsValid} onChange={(event) => setNewAge(event.target.value)}/>{!ageIsValid && <small role="alert">Enter a whole number between 0 and 120.</small>}</label></div><div className="modal-hint"><LockKeyhole size={14}/> National identity details are collected only through a secure verification service, not this demo form.</div><div className="modal-actions"><button className="button button-quiet" onClick={() => setShowAdd(false)}>Cancel</button><button className="button button-primary" disabled={!newName.trim() || !ageIsValid} onClick={addMember}>Add member <Plus size={14}/></button></div></div></div>}
 
     {showVerify && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowVerify(false)}><div className="patient-modal" role="dialog" aria-modal="true"><div className="modal-heading"><div><span className="section-kicker">SECURE IDENTITY</span><h3>Verify {selected.name}</h3><p>Connect a national ID or recognised medical card.</p></div><button className="icon-button" onClick={() => setShowVerify(false)} aria-label="Close"><X size={17}/></button></div><div className="verification-steps"><span><IdCard size={18}/><b>Identity provider</b><small>National ID / medical card</small></span><ChevronRight size={15}/><span><ShieldCheck size={18}/><b>Consent & verification</b><small>Authorised secure provider</small></span></div><div className="modal-hint"><LockKeyhole size={14}/> Live identity verification is not connected. No identity number should be entered into this prototype.</div><div className="modal-actions"><button className="button button-quiet" onClick={() => setShowVerify(false)}>Close</button><button className="button button-primary" onClick={() => {setShowVerify(false);setNotice("Identity provider integration is pending backend configuration.");}}>Continue to provider <ArrowUpRight size={14}/></button></div></div></div>}
 

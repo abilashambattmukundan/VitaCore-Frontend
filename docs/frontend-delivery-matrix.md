@@ -5,9 +5,9 @@
 | Workspace | Frontend coverage | Current data / integration boundary |
 |---|---|---|
 | Overview | Hospital summary, service-line indicators, appointments, queue preview, notifications and module shortcuts | Fictional dashboard snapshot |
-| Patients & families | Individual patient profiles, family relationships, identity handoff, insurance views and record previews | Fictional patient catalogue; identity and insurance providers not connected |
-| Patient Portal | Family profile switching, appointment requests, health records, insurance and consent preferences, message drafts | Local preview; no patient authentication, booking, secure messaging or live record access |
-| Appointments | Doctor discovery, specialty and visit-mode filters, family-member selection and appointment request list | Local request state; no slot reservation or clinic notification |
+| Patients & families | Individual profiles, family roster, validated family-member creation, identity-provider handoff, insurance metadata views and record previews | Fictional preview UI; authenticated patient identity, family API and insurer verification are separate integration requirements |
+| Patient Portal | Family profile switching, appointment request preview, health-record catalogue preview, insurance and consent preference preview, local message drafts | No patient self-service authentication, booking, secure messaging or clinical document delivery; preview actions are explicitly labelled and not presented as submitted clinical transactions |
+| Appointments | Doctor discovery, specialty and visit-mode filters, family-member selection and appointment request preview | Local request state; no slot reservation or clinic notification; backend scheduling contract is not available |
 | Clinical | Encounter list, patient context, note and diagnosis drafts, treatment plan and follow-up | Local fictional encounters; no EHR or prescribing service |
 | Nursing & care team | Patient assignments, care tasks, observation entry, handover and escalation review | Browser-local preview; no monitoring or clinical alerting |
 | Patient Safety & Quality | Incident register, severity and review workflow, quality indicators and safety-round checklist | Local preview; no emergency response, statutory reporting or clinical incident system |
