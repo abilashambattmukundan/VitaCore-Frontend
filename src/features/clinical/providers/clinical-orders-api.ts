@@ -22,6 +22,8 @@ export type ClinicalOrder = {
   safetyAssessmentStatusCode: string;
   safetyAssessmentReference: string | null;
   resultReference: string | null;
+  supersedesOrderId: string | null;
+  replacementReason: string | null;
   requestedByIdentityId: string;
   assignedToIdentityId: string | null;
   acceptedByIdentityId: string | null;
