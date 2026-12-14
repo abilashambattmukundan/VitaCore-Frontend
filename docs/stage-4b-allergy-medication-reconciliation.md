@@ -35,11 +35,11 @@ The backend resolves the authenticated actor from validated identity claims and 
 
 ## Still blocked / not complete
 
-- Credentialed prescriber verification and scoped prescribing privileges.
-- A governed, versioned medication safety service for allergy interaction, drug-drug interaction, dose-range, renal/hepatic, pregnancy, paediatric and formulary checks.
+- Credentialed prescriber verification and scoped prescribing privileges. An application verifier contract and fail-closed unavailable default now exist, but no credential source is configured.
+- A governed, versioned medication safety service for allergy interaction, drug-drug interaction, dose-range, renal/hepatic, pregnancy, paediatric and formulary checks. The provider contract receives reviewed allergy and medication reconciliation context, but its default implementation reports unavailable.
 - Medication order authorization and dispatch remain blocked when the safety service or prescriber privilege is unavailable.
 - Consent-purpose enforcement must be applied consistently to every clinical read and command.
-- Department-owned order queues, department membership, acknowledgements, amendments/replacements, complete result linkage and cross-service reconciliation remain Stage 4 work.
+- Clinical result verification/sign-off, replacement-chain navigation, consent-purpose enforcement, and cross-service reconciliation remain Stage 4 work. Department queues, receipt acknowledgements, append-only amendments, entry-in-error and first-slice order replacement are implemented.
 - No pharmacy, LIS, PACS, identity-provider or payer integration is claimed as live.
 
 ## Safety statement
