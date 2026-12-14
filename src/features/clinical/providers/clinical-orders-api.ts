@@ -106,6 +106,13 @@ export function createClinicalOrdersApi(context: ClinicalOrderContext) {
     create: (input: CreateClinicalOrderInput) => post<ClinicalOrder>(
       base(context.organizationId), input, { "Idempotency-Key": crypto.randomUUID() },
     ),
+    replace: (id: string, orderNumber: string, reason: string) =>
+      apiPost<ClinicalOrder>(
+        `${base(context.organizationId)}/${encodeURIComponent(id)}/replace`,
+        { orderNumber, reason },
+        undefined,
+        { ...headers, "Idempotency-Key": crypto.randomUUID() },
+      ),
     submit: (id: string) => post<ClinicalOrder>(`${base(context.organizationId)}/${encodeURIComponent(id)}/submit`, {}),
     assign: (id: string, departmentCode: string) => post<ClinicalOrder>(
       `${base(context.organizationId)}/${encodeURIComponent(id)}/assign`,
