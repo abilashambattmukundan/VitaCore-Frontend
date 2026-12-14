@@ -19,3 +19,35 @@
 .encounter-status.completed{background:#e8f5ef;color:#248765}.encounter-status.cancelled{background:#fbeceb;color:#a44d48}
 @media(max-width:900px){.clinical-create-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.clinical-create-grid{grid-template-columns:1fr}.clinical-summary-grid{grid-template-columns:repeat(2,1fr)}}
+
+
+.clinical-order-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.8rem;
+}
+
+.clinical-order-actions button {
+  min-height: 2.25rem;
+  border: 1px solid var(--clinical-border, #dbe4e8);
+  border-radius: 0.65rem;
+  padding: 0.45rem 0.8rem;
+  background: var(--clinical-surface, #fff);
+  color: var(--clinical-ink, #17333a);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.clinical-order-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.clinical-order-actions input {
+  min-width: 12rem;
+  flex: 1 1 12rem;
+}
