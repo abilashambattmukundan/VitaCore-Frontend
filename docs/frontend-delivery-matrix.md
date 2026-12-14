@@ -8,7 +8,8 @@
 | Patients & families | Individual profiles, family roster, validated family-member creation, identity-provider handoff, insurance metadata views and record previews | Fictional preview UI; authenticated patient identity, family API and insurer verification are separate integration requirements |
 | Patient Portal | Family profile switching, appointment request preview, health-record catalogue preview, insurance and consent preference preview, local message drafts | No patient self-service authentication, booking, secure messaging or clinical document delivery; preview actions are explicitly labelled and not presented as submitted clinical transactions |
 | Appointments | Doctor discovery, specialty and visit-mode filters, family-member selection and appointment request preview | Local request state; no slot reservation or clinic notification; backend scheduling contract is not available |
-| Clinical | Encounter list, patient context, note and diagnosis drafts, treatment plan and follow-up | Local fictional encounters; no EHR or prescribing service |
+| Doctor workspace | Clinician daily overview, schedule search, visit-state preview, workload summary, review queue and navigation to clinical encounters | Fictional clinician/schedule/task data; local changes only; no live scheduling or task system |
+| Clinical | Encounter list, patient context, observations, allergies/history, note and diagnosis drafts, treatment plan and follow-up | Local fictional encounters; no EHR, clinical orders, signature or prescribing service |
 | Nursing & care team | Patient assignments, care tasks, observation entry, handover and escalation review | Browser-local preview; no monitoring or clinical alerting |
 | Patient Safety & Quality | Incident register, severity and review workflow, quality indicators and safety-round checklist | Local preview; no emergency response, statutory reporting or clinical incident system |
 | Smart queue | Check-in, token creation, priority, wait estimates, queue status transitions, department board and call history | Browser-local preview; no kiosk, public display or notification integration |
@@ -31,6 +32,7 @@
 
 - Fictional data is stored under `src/demo`.
 - Feature workspaces import catalogue data through feature-specific provider facades in `src/features/*/providers`.
+- Doctor workspace sample schedules and tasks are isolated in `src/demo/doctor-workspace-catalog.ts` behind the doctors feature provider.
 - The dashboard uses `src/app/providers/dashboard-provider.ts`.
 - This keeps UI imports independent from the demo catalogue location. The current facades still provide local snapshots; replacing them with live APIs requires endpoint contracts, asynchronous loading/error states and server-side authorization.
 - Configuration metadata remains in the Configuration Studio feature catalogue.
