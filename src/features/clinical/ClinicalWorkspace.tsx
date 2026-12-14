@@ -18,7 +18,7 @@ export function ClinicalWorkspace() {
   const permissions = auth.selectedOrganization?.permissions ?? [];
   const canRead = permissions.includes("CLINICAL.READ") || permissions.includes("CLINICAL.MANAGE");
   const canManage = permissions.includes("CLINICAL.MANAGE");
-  const canOrderRead = permissions.some(code => ["ORDER.READ", "ORDER.CREATE", "ORDER.SUBMIT", "ORDER.DEPARTMENT_ACCEPT", "ORDER.DEPARTMENT_EXECUTE", "ORDER.CANCEL"].includes(code));
+  const canOrderRead = permissions.includes("ORDER.READ");
   const canOrderCreate = permissions.includes("ORDER.CREATE");
   const canOrderSubmit = permissions.includes("ORDER.SUBMIT");
   const canOrderAccept = permissions.includes("ORDER.DEPARTMENT_ACCEPT");
