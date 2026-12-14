@@ -7,6 +7,12 @@ export type AllergyStatement = {
   sourceCode: string; recordedByIdentityId: string; verifiedByIdentityId: string | null;
   onsetAtUtc: string | null; recordedAtUtc: string; verifiedAtUtc: string | null;
 };
+export type AllergyReconciliation = {
+  id: string; patientId: string; statusCode: "RECONCILIATION_REQUIRED" | "REVIEWED_NO_KNOWN_ALLERGIES" | "ALLERGIES_RECORDED";
+  sourceCode: string; sourceReference: string | null; notes: string | null;
+  recordedByIdentityId: string; reviewedByIdentityId: string | null; recordedAtUtc: string;
+  reviewedAtUtc: string | null; version: number;
+};
 export type MedicationReconciliation = {
   id: string; patientId: string; statusCode: "UNKNOWN" | "RECONCILIATION_REQUIRED" | "REVIEWED";
   sourceCode: string; sourceReference: string | null; notes: string | null;
@@ -41,6 +47,16 @@ export function createMedicationSafetyApi(context: MedicationSafetyContext) {
     }) => post<AllergyStatement>(patientPath(patientId, "allergies"), input),
     verifyAllergy: (patientId: string, allergyId: string) =>
       post<AllergyStatement>(patientPath(patientId, `allergies/${encodeURIComponent(allergyId)}/verify`), {}),
+    listAllergyReconciliations: async (patientId: string) =>
+      (await get<{ items: AllergyReconciliation[]; currentStatus: string }>(
+        patientPath(patientId, "allergy-reconciliation"))).items,
+    createAllergyReconciliation: (patientId: string, input: {
+      sourceCode: string; sourceReference: string | null; notes: string | null;
+    }) => post<AllergyReconciliation>(patientPath(patientId, "allergy-reconciliation"), input),
+    reviewAllergyReconciliation: (patientId: string, reconciliationId: string,
+      decisionCode: "REVIEWED_NO_KNOWN_ALLERGIES" | "ALLERGIES_RECORDED") =>
+      post<AllergyReconciliation>(patientPath(patientId,
+        `allergy-reconciliation/${encodeURIComponent(reconciliationId)}/review`), { decisionCode }),
     listReconciliations: async (patientId: string) =>
       (await get<{ items: MedicationReconciliation[]; authorizationReady: boolean }>(
         patientPath(patientId, "medication-reconciliation"))).items,
