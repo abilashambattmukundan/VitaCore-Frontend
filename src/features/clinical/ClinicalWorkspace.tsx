@@ -6,8 +6,9 @@ import {
   createClinicalApi, type ClinicalEncounter, type ClinicalObservation, type ClinicalNote,
   type ClinicalDiagnosis, type ClinicalMedicationPlan,
 } from "./providers/clinical-api";
+import { createClinicalOrdersApi, type ClinicalOrder, type ClinicalOrderCategory } from "./providers/clinical-orders-api";
 
-type Panel = "overview" | "notes" | "observations" | "diagnoses" | "medications";
+type Panel = "overview" | "notes" | "observations" | "diagnoses" | "orders" | "medications";
 const dateLabel = (value: string) => new Date(value).toLocaleString();
 
 export function ClinicalWorkspace() {
@@ -17,9 +18,17 @@ export function ClinicalWorkspace() {
   const permissions = auth.selectedOrganization?.permissions ?? [];
   const canRead = permissions.includes("CLINICAL.READ") || permissions.includes("CLINICAL.MANAGE");
   const canManage = permissions.includes("CLINICAL.MANAGE");
+  const canOrderRead = permissions.some(code => ["ORDER.READ", "ORDER.CREATE", "ORDER.SUBMIT", "ORDER.DEPARTMENT_ACCEPT", "ORDER.DEPARTMENT_EXECUTE", "ORDER.CANCEL"].includes(code));
+  const canOrderCreate = permissions.includes("ORDER.CREATE");
+  const canOrderSubmit = permissions.includes("ORDER.SUBMIT");
+  const canOrderAccept = permissions.includes("ORDER.DEPARTMENT_ACCEPT");
+  const canOrderExecute = permissions.includes("ORDER.DEPARTMENT_EXECUTE");
+  const canOrderCancel = permissions.includes("ORDER.CANCEL");
   const clinicalApi = useMemo(() => organizationId && branchId ? createClinicalApi({ organizationId, branchId }) : null,
     [organizationId, branchId]);
   const patientApi = useMemo(() => organizationId && branchId ? createPatientCareApi({ organizationId, branchId }) : null,
+    [organizationId, branchId]);
+  const ordersApi = useMemo(() => organizationId && branchId ? createClinicalOrdersApi({ organizationId, branchId }) : null,
     [organizationId, branchId]);
 
   const [encounters, setEncounters] = useState<ClinicalEncounter[]>([]);
@@ -30,6 +39,17 @@ export function ClinicalWorkspace() {
   const [notes, setNotes] = useState<ClinicalNote[]>([]);
   const [diagnoses, setDiagnoses] = useState<ClinicalDiagnosis[]>([]);
   const [medications, setMedications] = useState<ClinicalMedicationPlan[]>([]);
+  const [orders, setOrders] = useState<ClinicalOrder[]>([]);
+  const [orderCategory, setOrderCategory] = useState<ClinicalOrderCategory>("LABORATORY");
+  const [orderDisplay, setOrderDisplay] = useState("");
+  const [orderPriority, setOrderPriority] = useState("ROUTINE");
+  const [orderIndication, setOrderIndication] = useState("");
+  const [orderDepartment, setOrderDepartment] = useState("LABORATORY");
+  const [orderMedicationDose, setOrderMedicationDose] = useState("");
+  const [orderMedicationUnit, setOrderMedicationUnit] = useState("mg");
+  const [orderMedicationRoute, setOrderMedicationRoute] = useState("ORAL");
+  const [orderMedicationFrequency, setOrderMedicationFrequency] = useState("");
+  const [orderReason, setOrderReason] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -80,19 +100,21 @@ export function ClinicalWorkspace() {
 
   const loadSelected = useCallback(async (id: string) => {
     if (!clinicalApi || !id) {
-      setObservations([]); setNotes([]); setDiagnoses([]); setMedications([]); return;
+      setObservations([]); setNotes([]); setDiagnoses([]); setMedications([]); setOrders([]); return;
     }
     try {
-      const [vitals, noteRows, diagnosisRows, medicationRows] = await Promise.all([
+      const [vitals, noteRows, diagnosisRows, medicationRows, orderRows] = await Promise.all([
         clinicalApi.listObservations(id), clinicalApi.listNotes(id),
         clinicalApi.listDiagnoses(id), clinicalApi.listMedicationPlans(id),
+        ordersApi && canOrderRead ? ordersApi.list(id) : Promise.resolve([]),
       ]);
       setObservations(vitals); setNotes(noteRows); setDiagnoses(diagnosisRows); setMedications(medicationRows);
+      setOrders(orderRows);
       const draft = noteRows.find(note => note.statusCode === "DRAFT");
       setNoteSubjective(draft?.subjective ?? ""); setNoteObjective(draft?.objective ?? "");
       setNoteAssessment(draft?.assessment ?? ""); setNotePlan(draft?.plan ?? "");
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load encounter details."); }
-  }, [clinicalApi]);
+  }, [clinicalApi, ordersApi, canOrderRead]);
 
   useEffect(() => { if (selectedId) void loadSelected(selectedId); }, [selectedId, loadSelected]);
 
@@ -150,10 +172,10 @@ export function ClinicalWorkspace() {
             <span className={"encounter-status large " + selected.statusCode.toLowerCase().replace("_", "-")}>{selected.statusCode.replace("_", " ")}</span>
           </div>
           <div className="clinical-context-grid"><div><span>Reason</span><b>{selected.reason}</b></div><div><span>Encounter</span><b>{selected.encounterNumber}</b></div><div><span>Branch</span><b>{auth.selectedBranch?.name}</b></div></div>
-          <nav className="clinical-tabs">{(["overview","notes","observations","diagnoses","medications"] as Panel[]).map(item =>
+          <nav className="clinical-tabs">{(["overview","notes","observations","diagnoses","orders","medications"] as Panel[]).map(item =>
             <button key={item} className={panel === item ? "active" : ""} onClick={() => setPanel(item)}>{item === "overview" ? "Overview" : item[0].toUpperCase() + item.slice(1)}</button>)}</nav>
           {panel === "overview" && <section className="clinical-section"><div className="clinical-section-title"><div><span className="clinical-kicker">LONGITUDINAL ENCOUNTER</span><h3>Clinical record summary</h3></div></div>
-            <div className="clinical-summary-grid"><div><Activity size={16}/><b>{observations.length}</b><span>Observations</span></div><div><FileText size={16}/><b>{notes.length}</b><span>Clinical notes</span></div><div><ClipboardList size={16}/><b>{diagnoses.length}</b><span>Diagnoses</span></div><div><HeartPulse size={16}/><b>{medications.length}</b><span>Medication plans</span></div></div>
+            <div className="clinical-summary-grid"><div><Activity size={16}/><b>{observations.length}</b><span>Observations</span></div><div><FileText size={16}/><b>{notes.length}</b><span>Clinical notes</span></div><div><ClipboardList size={16}/><b>{diagnoses.length}</b><span>Diagnoses</span></div><div><HeartPulse size={16}/><b>{medications.length}</b><span>Medication plans</span></div><div><ClipboardList size={16}/><b>{orders.length}</b><span>Clinical orders</span></div></div>
             <p className="clinical-form-hint">All clinical entries are linked to this encounter. Corrections should be made through a governed amendment workflow; hard deletion is not exposed.</p>
           </section>}
           {panel === "observations" && <section className="clinical-section clinical-form">
@@ -198,6 +220,55 @@ export function ClinicalWorkspace() {
               }, "Diagnosis recorded.")}><Plus size={14}/> Add diagnosis</button>
             </div>}
             <div className="clinical-record-list">{diagnoses.map(item => <article key={item.id}><b>{item.display}</b><strong>{item.code} · {item.codingSystem}</strong><small>{item.categoryCode}{item.isPrimary ? " · Primary" : ""} · recorded by {item.recordedByIdentityId}</small></article>)}{!diagnoses.length && <p className="clinical-empty">No diagnoses recorded.</p>}</div>
+          </section>}
+          {panel === "orders" && <section className="clinical-section clinical-form">
+            <div className="clinical-section-title"><div><span className="clinical-kicker">ORDER MANAGEMENT</span><h3>Encounter-linked clinical orders</h3></div></div>
+            <p className="clinical-form-hint">Orders are branch-scoped and audited. Medication orders remain drafts until patient reconciliation, allergy review, prescriber privilege and a governed safety assessment are available. No external department system is connected by this milestone.</p>
+            {canOrderCreate && selected.statusCode === "IN_PROGRESS" && <div className="clinical-create-grid">
+              <label>Order category<select value={orderCategory} onChange={event => { const value = event.target.value as ClinicalOrderCategory; setOrderCategory(value); setOrderDepartment(value === "MEDICATION" ? "PHARMACY" : value); }}>
+                <option value="LABORATORY">Laboratory</option><option value="IMAGING">Imaging</option><option value="PROCEDURE">Procedure</option><option value="NURSING">Nursing</option><option value="REFERRAL">Referral</option><option value="MEDICATION">Medication</option>
+              </select></label>
+              <label>Order description<input value={orderDisplay} onChange={event => setOrderDisplay(event.target.value)} placeholder="Test, imaging or procedure name"/></label>
+              <label>Priority<select value={orderPriority} onChange={event => setOrderPriority(event.target.value)}><option value="ROUTINE">Routine</option><option value="URGENT">Urgent</option><option value="STAT">STAT</option></select></label>
+              <label>Department<input value={orderDepartment} onChange={event => setOrderDepartment(event.target.value.toUpperCase())}/></label>
+              <label>Clinical indication<input value={orderIndication} onChange={event => setOrderIndication(event.target.value)} placeholder="Required clinical indication"/></label>
+              {orderCategory === "MEDICATION" && <>
+                <label>Dose<input value={orderMedicationDose} onChange={event => setOrderMedicationDose(event.target.value)}/></label>
+                <label>Dose unit<input value={orderMedicationUnit} onChange={event => setOrderMedicationUnit(event.target.value)}/></label>
+                <label>Route<input value={orderMedicationRoute} onChange={event => setOrderMedicationRoute(event.target.value.toUpperCase())}/></label>
+                <label>Frequency<input value={orderMedicationFrequency} onChange={event => setOrderMedicationFrequency(event.target.value)}/></label>
+              </>}
+              <button disabled={busy || !orderDisplay.trim() || !orderIndication.trim() || (orderCategory === "MEDICATION" && (!orderMedicationDose.trim() || !orderMedicationFrequency.trim()))} onClick={() => void perform(async () => {
+                await ordersApi!.create({
+                  patientId: selected.patientId, encounterId: selected.id,
+                  orderNumber: "ORD-" + crypto.randomUUID().slice(0, 10).toUpperCase(),
+                  categoryCode: orderCategory, display: orderDisplay.trim(), priorityCode: orderPriority,
+                  codeSystem: null, orderCode: null, indication: orderIndication.trim(), instructions: null,
+                  departmentCode: orderDepartment.trim() || null,
+                  medicationDoseValue: orderCategory === "MEDICATION" ? orderMedicationDose.trim() : null,
+                  medicationDoseUnit: orderCategory === "MEDICATION" ? orderMedicationUnit.trim() : null,
+                  medicationRouteCode: orderCategory === "MEDICATION" ? orderMedicationRoute.trim() : null,
+                  medicationFrequencyCode: orderCategory === "MEDICATION" ? orderMedicationFrequency.trim() : null,
+                  medicationDuration: null, medicationQuantity: null, medicationQuantityUnit: null,
+                });
+                setOrderDisplay(""); setOrderIndication(""); setOrderMedicationDose(""); setOrderMedicationFrequency("");
+              }, "Clinical order draft created.")}><Plus size={14}/> Create order draft</button>
+            </div>}
+            <div className="clinical-record-list">{orders.map(order => <article key={order.id}>
+              <div className="clinical-encounter-top"><b>{order.display}</b><span className={"encounter-status " + order.statusCode.toLowerCase().replace("_","-")}>{order.statusCode.replace("_"," ")}</span></div>
+              <strong>{order.categoryCode} · {order.priorityCode} · {order.orderNumber}</strong>
+              <small>{order.departmentCode ?? "Unassigned department"} · {order.indication ?? "No indication"} · v{order.version}</small>
+              {order.categoryCode === "MEDICATION" && <p className="clinical-form-hint">Medication safety status: {order.safetyAssessmentStatusCode}. Prescribing and pharmacy dispatch are blocked until the governed safety workflow is connected.</p>}
+              <div className="clinical-order-actions">
+                {canOrderSubmit && order.statusCode === "DRAFT" && order.categoryCode !== "MEDICATION" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.submit(order.id), "Order submitted to its department.")}>Submit order</button>}
+                {canOrderSubmit && order.statusCode === "DRAFT" && order.categoryCode === "MEDICATION" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.requestMedicationSafetyAssessment(order.id), "Medication safety assessment requested.")}>Request safety review</button>}
+                {canOrderAccept && order.statusCode === "SUBMITTED" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.accept(order.id), "Department accepted the order.")}>Accept</button>}
+                {canOrderExecute && order.statusCode === "ACCEPTED" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.start(order.id), "Order execution started.")}>Start</button>}
+                {canOrderExecute && order.statusCode === "IN_PROGRESS" && <button disabled={busy || (order.categoryCode === "LABORATORY" || order.categoryCode === "IMAGING")} onClick={() => void perform(() => ordersApi!.complete(order.id, null), "Order completed.")}>Complete</button>}
+                {canOrderCancel && !["COMPLETED","CANCELLED","REJECTED"].includes(order.statusCode) && <button disabled={busy || !orderReason.trim()} onClick={() => void perform(() => ordersApi!.cancel(order.id, orderReason.trim()), "Order cancelled.")}>Cancel</button>}
+              </div>
+            </article>)}{!orders.length && <p className="clinical-empty">No clinical orders are linked to this encounter.</p>}</div>
+            {canOrderCancel && <label>Cancellation reason<input value={orderReason} onChange={event => setOrderReason(event.target.value)} placeholder="Required before cancelling an order"/></label>}
           </section>}
           {panel === "medications" && <section className="clinical-section clinical-form">
             <div className="clinical-section-title"><div><span className="clinical-kicker">MEDICATION RECONCILIATION</span><h3>Draft medication plans</h3></div></div>
