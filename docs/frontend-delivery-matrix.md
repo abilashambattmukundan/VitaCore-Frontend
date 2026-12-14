@@ -89,3 +89,14 @@ The current repository is a frontend preview, not a live hospital information sy
 19. Diagnostic service integrations for ECG, pulmonary function, endoscopy and other specialty services, with clinical governance and results lifecycle contracts.
 
 All data currently shown is fictional. Local workflow actions must not be used to make clinical decisions, deliver care, charge patients, determine insurance coverage or demonstrate regulatory compliance.
+
+| Veterinary | Species-aware animal directory, owner reference and vaccination review | Fictional VET identity namespace; isolated from human patient records; no live veterinary clinical, pharmacy or billing APIs |
+| Home healthcare | Visit planning board, care needs, visit windows, caregiver labels and assignment review | Fictional preview; no dispatch, GPS, workforce assignment or visit documentation API |
+| Maternity services | Antenatal, birth-planning and postnatal journey coordination with administrative checklist | Fictional preview; no diagnosis, fetal monitoring, clinical decision support or delivery record API |
+| Configuration Studio expansion | Ecosystem module catalogue for veterinary, home healthcare and maternity | Local configuration draft only; no server entitlements or specialty permissions |
+| Sentinel resilience | Service-continuity readiness register for outage, identity, integration and recovery exercises | Planning checklist only; no live monitoring, incident response, paging or backup verification |
+
+- Veterinary uses a dedicated VET identity namespace and never reuses human patient identifiers or EHR records.
+- Home healthcare does not create a second workforce or dispatch engine; Workforce remains source of staff and roster data.
+- Maternity is a care coordination preview, not a clinical protocol or risk engine.
+- Sentinel resilience extends the existing security workspace and does not create a duplicate incident engine.
