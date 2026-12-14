@@ -1,0 +1,109 @@
+import { apiGet, apiPost } from "../../../app/api/api-client";
+
+export type ClinicalOrderCategory =
+  | "MEDICATION" | "LABORATORY" | "IMAGING" | "PROCEDURE" | "NURSING" | "REFERRAL";
+export type ClinicalOrderStatus =
+  | "DRAFT" | "SUBMITTED" | "ACCEPTED" | "IN_PROGRESS" | "COMPLETED" | "REJECTED" | "CANCELLED";
+
+export type ClinicalOrder = {
+  id: string;
+  patientId: string;
+  encounterId: string;
+  orderNumber: string;
+  categoryCode: ClinicalOrderCategory;
+  display: string;
+  priorityCode: string;
+  codeSystem: string | null;
+  orderCode: string | null;
+  indication: string | null;
+  instructions: string | null;
+  departmentCode: string | null;
+  statusCode: ClinicalOrderStatus;
+  safetyAssessmentStatusCode: string;
+  safetyAssessmentReference: string | null;
+  resultReference: string | null;
+  requestedByIdentityId: string;
+  assignedToIdentityId: string | null;
+  acceptedByIdentityId: string | null;
+  completedByIdentityId: string | null;
+  authorizedByIdentityId: string | null;
+  createdAtUtc: string;
+  submittedAtUtc: string | null;
+  acceptedAtUtc: string | null;
+  startedAtUtc: string | null;
+  completedAtUtc: string | null;
+  cancelledAtUtc: string | null;
+  rejectedAtUtc: string | null;
+  authorizedAtUtc: string | null;
+  version: number;
+};
+
+export type ClinicalOrderContext = { organizationId: string; branchId: string };
+export type CreateClinicalOrderInput = {
+  patientId: string;
+  encounterId: string;
+  orderNumber: string;
+  categoryCode: ClinicalOrderCategory;
+  display: string;
+  priorityCode: string;
+  codeSystem: string | null;
+  orderCode: string | null;
+  indication: string;
+  instructions: string | null;
+  departmentCode: string | null;
+  medicationDoseValue: string | null;
+  medicationDoseUnit: string | null;
+  medicationRouteCode: string | null;
+  medicationFrequencyCode: string | null;
+  medicationDuration: string | null;
+  medicationQuantity: number | null;
+  medicationQuantityUnit: string | null;
+};
+
+const base = (organizationId: string) =>
+  `organizations/${encodeURIComponent(organizationId)}/orders`;
+
+export function createClinicalOrdersApi(context: ClinicalOrderContext) {
+  if (!context.organizationId.trim() || !context.branchId.trim()) {
+    throw new Error("An authorized organization and branch context are required.");
+  }
+  const headers = {
+    "X-Organization-Id": context.organizationId,
+    "X-Branch-Id": context.branchId,
+  };
+  const get = <T,>(url: string) => apiGet<T>(url, undefined, headers);
+  const post = <T,>(url: string, body: unknown, extraHeaders: Record<string, string> = {}) =>
+    apiPost<T>(url, body, undefined, { ...headers, ...extraHeaders });
+
+  return {
+    list: (encounterId?: string) => get<ClinicalOrder[]>(
+      `${base(context.organizationId)}${encounterId ? `?encounterId=${encodeURIComponent(encounterId)}` : ""}`,
+    ),
+    create: (input: CreateClinicalOrderInput) => post<ClinicalOrder>(
+      base(context.organizationId), input, { "Idempotency-Key": crypto.randomUUID() },
+    ),
+    submit: (id: string) => post<ClinicalOrder>(`${base(context.organizationId)}/${encodeURIComponent(id)}/submit`, {}),
+    assign: (id: string, departmentCode: string) => post<ClinicalOrder>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/assign`,
+      { departmentCode, assignedToIdentityId: null },
+    ),
+    accept: (id: string) => post<ClinicalOrder>(`${base(context.organizationId)}/${encodeURIComponent(id)}/accept`, {}),
+    start: (id: string) => post<ClinicalOrder>(`${base(context.organizationId)}/${encodeURIComponent(id)}/start`, {}),
+    complete: (id: string, resultReference: string | null) => post<ClinicalOrder>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/complete`,
+      { reason: null, resultReference },
+    ),
+    cancel: (id: string, reason: string) => post<ClinicalOrder>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/cancel`, { reason, resultReference: null },
+    ),
+    reject: (id: string, reason: string) => post<ClinicalOrder>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/reject`, { reason, resultReference: null },
+    ),
+    requestMedicationSafetyAssessment: (id: string) => post<never>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/medication-safety-assessments`, {},
+    ),
+    authorizeMedication: (id: string) => post<never>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/authorize-medication`, {},
+    ),
+  };
+}
