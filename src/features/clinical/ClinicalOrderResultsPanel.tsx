@@ -21,6 +21,7 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
   const [unit, setUnit] = useState("");
   const [interpretationCode, setInterpretationCode] = useState("NORMAL");
   const [summary, setSummary] = useState("");
+  const [sourceReference, setSourceReference] = useState("");
   const [amendTarget, setAmendTarget] = useState<ClinicalOrderResult | null>(null);
   const [amendValue, setAmendValue] = useState("");
   const [amendSummary, setAmendSummary] = useState("");
@@ -100,10 +101,11 @@ export function ClinicalOrderResultsPanel({ organizationId, branchId, order, can
         <option value="CRITICAL">Critical</option><option value="INDETERMINATE">Indeterminate</option>
       </select></label>
       <label>Summary<input value={summary} onChange={e => setSummary(e.target.value)} placeholder="Result summary or report conclusion"/></label>
-      <button disabled={busy || !display.trim()} onClick={() => void run(() => api.createResult(order.id, {
+      <label>Source reference<input value={sourceReference} onChange={e => setSourceReference(e.target.value)} placeholder="Required for image references"/></label>
+      <button disabled={busy || !display.trim() || (resultTypeCode === "VALUE" && !value.trim()) || (resultTypeCode === "IMAGE_REFERENCE" && !sourceReference.trim()) || ((resultTypeCode === "REPORT" || resultTypeCode === "NOTE") && !summary.trim())} onClick={() => void run(() => api.createResult(order.id, {
         resultTypeCode, statusCode, display: display.trim(), resultCode: resultCode.trim() || null,
         value: value.trim() || null, unit: unit.trim() || null, interpretationCode,
-        summary: summary.trim() || null, sourceCode: "MANUAL", sourceReference: null,
+        summary: summary.trim() || null, sourceCode: "MANUAL", sourceReference: sourceReference.trim() || null,
         observedAtUtc: new Date().toISOString(),
       }), "Clinical result recorded.")}><Plus size={14}/> Record result</button>
     </div>}
