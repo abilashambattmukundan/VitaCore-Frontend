@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight, GraduationCap, Search, ShieldAlert, Users, UserRoundPlus } from "lucide-react";
 import { candidates, learningRecords, performanceCycles, initialStaff } from "./providers/hrms-provider";
 type Props={onNavigate:(page:string)=>void};
