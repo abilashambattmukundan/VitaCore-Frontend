@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   api: { listVendors: vi.fn(), createVendor: vi.fn(), reviewVendor: vi.fn(),
     listRequisitions: vi.fn(), createRequisition: vi.fn(), submitRequisition: vi.fn(),
     reviewRequisition: vi.fn(), listPurchaseOrders: vi.fn(), createPurchaseOrder: vi.fn(),
-    issuePurchaseOrder: vi.fn(), listGoodsReceipts: vi.fn(), createGoodsReceipt: vi.fn() },
+    issuePurchaseOrder: vi.fn(), listGoodsReceipts: vi.fn(), createGoodsReceipt: vi.fn(), listSupplierInvoices: vi.fn(), createSupplierInvoice: vi.fn(), matchSupplierInvoice: vi.fn(), approveSupplierInvoice: vi.fn() },
 }));
 vi.mock("../auth/auth-context", () => ({ useAuth: () => mocks.auth }));
 vi.mock("./providers/procurement-api", () => ({ createProcurementApi: () => mocks.api }));
@@ -34,6 +34,7 @@ describe("ProcurementWorkspace", () => {
     mocks.api.listRequisitions.mockResolvedValue([requisition]);
     mocks.api.listPurchaseOrders.mockResolvedValue([]);
     mocks.api.listGoodsReceipts.mockResolvedValue([]);
+    mocks.api.listSupplierInvoices.mockResolvedValue([]);
   });
 
   it("renders persisted branch procurement data and does not label the workspace as a preview", async () => {
