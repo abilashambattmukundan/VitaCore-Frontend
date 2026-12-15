@@ -128,9 +128,10 @@ export function AccountsWorkspace({ onNavigate }: Props) {
     if (!api || !reverseTarget || !reversalReason.trim() || !reversalNumber.trim()) return;
     const period = openPeriods.find(item => item.startsOn <= journalDate && item.endsOn >= journalDate) ?? openPeriods[0];
     if (!period) { setError("An open fiscal period is required for the reversal date."); return; }
+    const effectiveDate = journalDate < period.startsOn || journalDate > period.endsOn ? period.startsOn : journalDate;
     void run(() => api.reverseJournal(reverseTarget.id, {
       fiscalPeriodId: period.id, journalNumber: reversalNumber.trim(),
-      journalDate, reason: reversalReason.trim(),
+      journalDate: effectiveDate, reason: reversalReason.trim(),
     }, idempotencyKey()), "Reversing journal posted.");
     setReverseTarget(null); setReversalReason(""); setReversalNumber("");
   };
