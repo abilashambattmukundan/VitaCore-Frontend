@@ -91,7 +91,7 @@ export function SupplierInvoiceJournalModal({ invoice, onClose, onCreated }: Pro
       <div className="ap-journal-lines"><b>Invoice line debit mappings</b>{invoice.lines.map(line => <article key={line.id}>
         <div><b>{line.description}</b><small>{line.quantity} {line.unitCode} × {line.unitPrice.toFixed(2)} · subtotal {line.lineSubtotal.toFixed(2)} · tax {line.taxAmount.toFixed(2)}</small></div>
         <label>Expense / inventory debit<select value={debitAccounts[line.id] ?? ""} onChange={e => setDebitAccounts(x => ({ ...x, [line.id]: e.target.value }))}><option value="">Select account</option>{debitChoices.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
-        {line.taxAmount > 0 && <label>Tax debit account<select value={taxAccounts[line.id] ?? ""} onChange={e => setTaxAccounts(x => ({ ...x, [line.id]: e.target.value }))}><option value="">Select tax account</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>}
+        {line.taxAmount > 0 && <label>Tax debit account<select value={taxAccounts[line.id] ?? ""} onChange={e => setTaxAccounts(x => ({ ...x, [line.id]: e.target.value }))}><option value="">Select tax account</option>{debitChoices.map(a => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>}
       </article>)}</div>
     </>}
     <footer><button onClick={onClose}>Cancel</button><button disabled={busy || loading || !canSubmit || !periods.length || !payableAccounts.length} onClick={() => void submit()}><BookOpenCheck size={14}/> Create draft journal</button></footer>
