@@ -42,6 +42,7 @@ export type SupplierInvoice = {
   matchedByIdentityId: string | null; matchedAtUtc: string | null; approvedByIdentityId: string | null;
   approvedAtUtc: string | null; approvalReason: string | null; journalEntryId: string | null; version: number; lines: SupplierInvoiceLine[];
 };
+export type SupplierInvoiceMatchException = { code: string; lineNumber: number | null; message: string };
 export type CreateSupplierInvoiceJournalInput = {
   fiscalPeriodId: string; journalNumber: string; journalDate: string; payableLedgerAccountId: string;
   lines: { invoiceLineId: string; debitLedgerAccountId: string; taxLedgerAccountId?: string | null }[];
@@ -82,7 +83,7 @@ export function createProcurementApi(context: ProcurementContext) {
     replaceSupplierInvoiceLines: (id: string, input: { lines: CreateSupplierInvoiceInput["lines"] }, signal?: AbortSignal) =>
       apiPut<SupplierInvoice>(`${root}/invoices/${encodeURIComponent(id)}/lines`, input, signal, headers),
     matchSupplierInvoice: (id: string, signal?: AbortSignal) =>
-      apiPost<{ invoice: SupplierInvoice; hasExceptions: boolean; message: string }>(`${root}/invoices/${encodeURIComponent(id)}/match`, {}, signal, headers),
+      apiPost<{ invoice: SupplierInvoice; hasExceptions: boolean; message: string; exceptions: SupplierInvoiceMatchException[] }>(`${root}/invoices/${encodeURIComponent(id)}/match`, {}, signal, headers),
     createSupplierInvoiceJournal: (id: string, input: CreateSupplierInvoiceJournalInput, idempotencyKey: string, signal?: AbortSignal) =>
       apiPost<{ id: string; journalNumber: string; journalDate: string; statusCode: string; fiscalPeriodId: string; invoiceId: string }>(
         `${root}/invoices/${encodeURIComponent(id)}/journal`, input, signal,
