@@ -25,6 +25,7 @@ export function SupplierInvoicesPanel() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
   const [orderId, setOrderId] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [invoiceDate, setInvoiceDate] = useState(today());
@@ -58,14 +59,29 @@ export function SupplierInvoicesPanel() {
     if (!api || !selectedOrder || !selectedLine || !invoiceNumber.trim() || quantity <= 0 || price < 0 || taxAmount < 0) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      await api.createSupplierInvoice({ purchaseOrderId: selectedOrder.id, invoiceNumber: invoiceNumber.trim(),
-        invoiceDate, dueDate, currencyCode: currency.trim().toUpperCase(),
-        lines: [{ purchaseOrderLineId: selectedLine.id, description: description.trim() || selectedLine.itemDescription,
-          quantity, unitCode: selectedLine.unitCode, unitPrice: price, taxAmount }] }, idempotencyKey());
-      setShowForm(false); setInvoiceNumber(""); await load(); setNotice("Invoice captured. It must pass three-way matching before approval.");
+      const input = { lines: [{ purchaseOrderLineId: selectedLine.id, description: description.trim() || selectedLine.itemDescription,
+        quantity, unitCode: selectedLine.unitCode, unitPrice: price, taxAmount }] };
+      if (editingInvoiceId) {
+        await api.replaceSupplierInvoiceLines(editingInvoiceId, input);
+      } else {
+        await api.createSupplierInvoice({ purchaseOrderId: selectedOrder.id, invoiceNumber: invoiceNumber.trim(),
+          invoiceDate, dueDate, currencyCode: currency.trim().toUpperCase(), ...input }, idempotencyKey());
+      }
+      setShowForm(false); setEditingInvoiceId(null); setInvoiceNumber(""); await load();
+      setNotice(editingInvoiceId ? "Invoice corrected and returned to draft for a fresh match." : "Invoice captured. It must pass three-way matching before approval.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Invoice capture failed."); }
     finally { setBusy(false); }
   };
+  const revise = (invoice: SupplierInvoice) => {
+    const order = orders.find(x => x.id === invoice.purchaseOrderId);
+    const line = invoice.lines[0];
+    if (!order || !line) return;
+    setEditingInvoiceId(invoice.id); setOrderId(order.id); setLineId(line.purchaseOrderLineId);
+    setInvoiceNumber(invoice.invoiceNumber); setInvoiceDate(invoice.invoiceDate); setDueDate(invoice.dueDate);
+    setCurrency(invoice.currencyCode); setDescription(line.description); setQty(String(line.quantity));
+    setUnitPrice(String(line.unitPrice)); setTax(String(line.taxAmount)); setShowForm(true);
+  };
+
   const run = async (action: () => Promise<unknown>, message: string) => {
     setBusy(true); setError(""); setNotice("");
     try { await action(); await load(); setNotice(message); }
@@ -82,6 +98,7 @@ export function SupplierInvoicesPanel() {
     {notice && <div className="enterprise-safety"><CheckCircle2 size={16}/><span>{notice}</span></div>}
     {loading ? <p className="enterprise-empty">Loading supplier invoices…</p> : <div className="enterprise-table-wrap"><table className="enterprise-table"><thead><tr><th>Invoice</th><th>Supplier</th><th>PO</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>
       {invoices.map(invoice => <tr key={invoice.id}><td><b>{invoice.invoiceNumber}</b></td><td>{invoice.vendorName ?? invoice.vendorId}</td><td>{orders.find(x => x.id === invoice.purchaseOrderId)?.purchaseOrderNumber ?? invoice.purchaseOrderId}</td><td>{invoice.invoiceDate}</td><td>{money(invoice.invoiceTotal, invoice.currencyCode)}</td><td><span className="enterprise-state">{invoice.statusCode}</span></td><td><div className="proc-actions">
+        {invoice.statusCode === "EXCEPTION" && canCapture && invoice.createdByIdentityId === identityId && <button disabled={busy} onClick={() => revise(invoice)}>Revise</button>}
         {["DRAFT", "EXCEPTION"].includes(invoice.statusCode) && canMatch && <button disabled={busy} onClick={() => void (async () => {
           setBusy(true); setError(""); setNotice("");
           try {
@@ -96,16 +113,16 @@ export function SupplierInvoicesPanel() {
       </div></td></tr>)}
     </tbody></table>{!invoices.length && <p className="enterprise-empty">No supplier invoices have been captured for this branch.</p>}</div>}
     <p className="enterprise-note">A match exception remains blocked from approval. Exception-resolution controls and journal handoff are not yet enabled in this workspace.</p>
-    {showForm && <div className="enterprise-backdrop"><section className="enterprise-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-form-title"><header><div><span className="enterprise-kicker">SUPPLIER INVOICE</span><h2 id="invoice-form-title">Capture invoice</h2></div><button onClick={() => setShowForm(false)}>×</button></header>
+    {showForm && <div className="enterprise-backdrop"><section className="enterprise-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-form-title"><header><div><span className="enterprise-kicker">SUPPLIER INVOICE</span><h2 id="invoice-form-title">{editingInvoiceId ? "Revise invoice" : "Capture invoice"}</h2></div><button onClick={() => setShowForm(false)}>×</button></header>
       <label>Issued purchase order<select value={orderId} onChange={e => { const order = openOrders.find(x => x.id === e.target.value); setOrderId(e.target.value); setLineId(order?.lines[0]?.id ?? ""); }}>{openOrders.map(order => <option key={order.id} value={order.id}>{order.purchaseOrderNumber} · {order.vendorName}</option>)}</select></label>
       <label>Purchase order line<select value={lineId} onChange={e => setLineId(e.target.value)}>{selectedOrder?.lines.map(line => <option key={line.id} value={line.id}>{line.itemDescription} · ordered {line.orderedQuantity} {line.unitCode}</option>)}</select></label>
-      <label>Supplier invoice number<input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)}/></label>
+      <label>Supplier invoice number<input value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} readOnly={!!editingInvoiceId}/></label>
       <div className="proc-form-grid"><label>Invoice date<input type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)}/></label><label>Due date<input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)}/></label></div>
       <div className="proc-form-grid"><label>Currency code<input maxLength={3} value={currency} onChange={e => setCurrency(e.target.value.toUpperCase())}/></label><label>Quantity<input type="number" min="0.001" step="0.001" value={qty} onChange={e => setQty(e.target.value)}/></label></div>
       <label>Description<input value={description} onChange={e => setDescription(e.target.value)} placeholder={selectedLine?.itemDescription}/></label>
       <div className="proc-form-grid"><label>Unit price<input type="number" min="0" step="0.01" value={unitPrice} onChange={e => setUnitPrice(e.target.value)}/></label><label>Tax amount<input type="number" min="0" step="0.01" value={tax} onChange={e => setTax(e.target.value)}/></label></div>
-      <p className="enterprise-note">The server recalculates totals and verifies that each line belongs to the selected purchase order. Tax amount is recorded as supplied; no tax treatment is inferred.</p>
-      <footer><button onClick={() => setShowForm(false)}>Cancel</button><button disabled={busy || !invoiceNumber.trim() || !selectedLine || Number(qty) <= 0 || !/^[A-Z]{3}$/.test(currency)} onClick={() => void submit()}>Save invoice</button></footer>
+      <p className="enterprise-note">{editingInvoiceId ? "Correct the captured line and submit it for a fresh three-way match. Invoice identity and purchase order remain fixed." : "The server recalculates totals and verifies that each line belongs to the selected purchase order."} Tax amount is recorded as supplied; no tax treatment is inferred.</p>
+      <footer><button onClick={() => setShowForm(false)}>Cancel</button><button disabled={busy || !invoiceNumber.trim() || !selectedLine || Number(qty) <= 0 || !/^[A-Z]{3}$/.test(currency)} onClick={() => void submit()}>{editingInvoiceId ? "Save correction" : "Save invoice"}</button></footer>
     </section></div>}
   </section>;
 }
