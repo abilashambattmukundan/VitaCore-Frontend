@@ -151,6 +151,5 @@ export function SupplierInvoicesPanel() {
       <p className="enterprise-note">{editingInvoiceId ? "Correct captured lines and submit for a fresh three-way match. Invoice identity and purchase order remain fixed." : "The server recalculates totals and verifies that every line belongs to the selected purchase order."} Tax amounts are recorded as supplied; no tax treatment is inferred.</p>
       <footer><button onClick={() => { setShowForm(false); setEditingInvoiceId(null); }}>Cancel</button><button disabled={busy || !invoiceNumber.trim() || !selectedOrder || !draftLines.length || !/^[A-Z]{3}$/.test(currency.trim().toUpperCase()) || draftLines.some(x => !x.purchaseOrderLineId || Number(x.quantity) <= 0 || Number(x.unitPrice) < 0 || Number(x.taxAmount) < 0)} onClick={() => void submit()}>{editingInvoiceId ? "Save correction" : "Save invoice"}</button></footer>
     </section></div>}
-    </section></div>}
   </section>;
 }
