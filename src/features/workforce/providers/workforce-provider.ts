@@ -59,8 +59,8 @@ export function createWorkforceApi(context: WorkforceContext) {
     },
     createAssignment: (input: { staffProfileId: string; shiftTemplateId: string; shiftDate: string }, signal?: AbortSignal) =>
       apiPost<ShiftAssignment>(`${base}/assignments`, input, signal, headers),
-    cancelAssignment: (id: string, signal?: AbortSignal) =>
-      apiPost<ShiftAssignment>(`${base}/assignments/${encodeURIComponent(id)}/cancel`, {}, signal, headers),
+    cancelAssignment: (id: string, reason: string, signal?: AbortSignal) =>
+      apiPost<ShiftAssignment>(`${base}/assignments/${encodeURIComponent(id)}/cancel`, { reason }, signal, headers),
     listAttendance: (date?: string, signal?: AbortSignal) => {
       const suffix = date ? `?date=${encodeURIComponent(date)}` : "";
       return apiGet<AttendanceRecord[]>(`${base}/attendance${suffix}`, signal, headers);
