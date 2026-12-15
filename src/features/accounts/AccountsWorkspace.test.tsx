@@ -46,6 +46,7 @@ describe("AccountsWorkspace", () => {
   it("opens a journal draft form only when write permission and ledger context are available", async () => {
     render(<AccountsWorkspace onNavigate={vi.fn()} />);
     await screen.findByText("Cash at bank");
+    fireEvent.click(screen.getByRole("button", { name: "Journals" }));
     fireEvent.click(screen.getByRole("button", { name: /New journal/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText("Debit account")).toBeInTheDocument();
