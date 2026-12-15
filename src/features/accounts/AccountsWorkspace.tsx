@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, BookOpen, CheckCircle2, Plus, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import { useAuth } from "../auth/auth-context";
 import "./accounts-workspace.css";
-import { createAccountingApi, type FiscalPeriod, type JournalEntry, type LedgerAccount, type TrialBalance } from "./providers/accounting-api";
+import { createAccountingApi, type FiscalPeriod, type JournalEntry, type LedgerAccount, type TrialBalance, type AccountingBaseCurrency } from "./providers/accounting-api";
 
 type Props = { onNavigate: (page: string) => void };
 type Tab = "Accounts" | "Periods" | "Journals";
@@ -29,6 +29,8 @@ export function AccountsWorkspace({ onNavigate }: Props) {
 
   const [tab, setTab] = useState<Tab>("Accounts");
   const [accounts, setAccounts] = useState<LedgerAccount[]>([]);
+  const [baseCurrency, setBaseCurrency] = useState<AccountingBaseCurrency | null>(null);
+  const [baseCurrencyInput, setBaseCurrencyInput] = useState("");
   const [periods, setPeriods] = useState<FiscalPeriod[]>([]);
   const [journals, setJournals] = useState<JournalEntry[]>([]);
   const [trialPeriodId, setTrialPeriodId] = useState("");
@@ -68,7 +70,7 @@ export function AccountsWorkspace({ onNavigate }: Props) {
       try { setter(await request); }
       catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : "An accounting service could not be loaded."); }
     };
-    if (canAccountRead) jobs.push(safely(api.listAccounts(signal), setAccounts));
+    if (canAccountRead) { jobs.push(safely(api.listAccounts(signal), setAccounts)); jobs.push(safely(api.getBaseCurrency(signal), setBaseCurrency)); }
     if (canPeriodRead) jobs.push(safely(api.listPeriods(signal), setPeriods));
     if (canJournalRead) jobs.push(safely(api.listJournals(undefined, signal), setJournals));
     await Promise.all(jobs);
@@ -92,6 +94,13 @@ export function AccountsWorkspace({ onNavigate }: Props) {
     try { await action(); await load(); setNotice(message); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "The accounting action could not be completed."); }
     finally { setBusy(false); }
+  };
+
+  const configureBaseCurrency = () => {
+    const code = baseCurrencyInput.trim().toUpperCase();
+    if (!api || !/^[A-Z]{3}$/.test(code)) return;
+    void run(() => api.setBaseCurrency(code), "Organization base currency configured. It is immutable after setup.");
+    setBaseCurrencyInput("");
   };
 
   const createAccount = () => {
@@ -142,6 +151,12 @@ export function AccountsWorkspace({ onNavigate }: Props) {
   return <main className="enterprise-workspace accounts-remote">
     <section className="enterprise-hero accounts-hero"><div><span className="enterprise-eyebrow">FINANCE & CONTROL · ACCOUNTS</span><h1>Clarity in every<br/><em>financial decision.</em></h1><p>Manage the branch chart of accounts, fiscal periods and double-entry journal lifecycle.</p></div><aside><Wallet size={25}/><b>General ledger</b><small>Live branch accounting records</small><button onClick={() => onNavigate("Billing")}>Open patient billing <ArrowUpRight size={14}/></button></aside></section>
     <div className="enterprise-safety" role="note"><ShieldCheck size={17}/><span><b>Controlled ledger foundation.</b> Journal posting requires equal debit/credit totals and an open fiscal period. Reversals are separate posted journals. This is not a bank reconciliation, tax filing, statutory accounts or audited financial statement service.</span></div>
+    <section className="enterprise-panel accounting-currency-panel"><header><div><span className="enterprise-kicker">ORGANIZATION ACCOUNTING</span><h2>Base currency</h2><p>Set the immutable accounting currency used for ledger journals. Foreign-currency invoice handoff remains blocked until an approved FX workflow exists.</p></div></header>
+      {baseCurrency?.baseCurrencyCode ? <div className="accounting-currency-value"><b>{baseCurrency.baseCurrencyCode}</b><small>Configured by {baseCurrency.configuredByIdentityId ?? "authorized administrator"} · {baseCurrency.configuredAtUtc ?? ""}</small></div>
+        : canAccountManage ? <div className="accounting-currency-form"><label>Three-letter ISO currency code<input maxLength={3} value={baseCurrencyInput} onChange={e => setBaseCurrencyInput(e.target.value.toUpperCase())} placeholder="Enter organization base currency"/></label><button disabled={busy || !/^[A-Z]{3}$/.test(baseCurrencyInput.trim())} onClick={configureBaseCurrency}>Configure base currency</button></div>
+        : <p className="enterprise-note">Base currency is not configured. An account administrator must set it before supplier invoice journal handoff.</p>}
+    </section>
+
     {error && <div className="enterprise-safety" role="alert"><span>{error}</span><button onClick={() => void load()}><RefreshCw size={14}/> Retry</button></div>}
     {notice && <div className="enterprise-safety"><CheckCircle2 size={16}/><span>{notice}</span></div>}
     <section className="enterprise-metrics"><article><span>Ledger accounts</span><b>{activeAccounts.length}</b><small>Active branch accounts</small></article><article><span>Open fiscal periods</span><b>{openPeriods.length}</b><small>Posting windows</small></article><article><span>Posted journals</span><b>{postedCount}</b><small>Immutable posted entries</small></article><article><span>Draft journals</span><b>{draftCount}</b><small>Awaiting validation and posting</small></article></section>
