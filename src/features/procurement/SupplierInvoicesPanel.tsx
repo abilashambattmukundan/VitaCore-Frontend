@@ -85,6 +85,20 @@ export function SupplierInvoicesPanel() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Invoice capture failed."); }
     finally { setBusy(false); }
   };
+
+  const matchInvoice = async (invoice: SupplierInvoice) => {
+    if (!api) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await api.matchSupplierInvoice(invoice.id);
+      await load();
+      setNotice(result.hasExceptions
+        ? result.exceptions.map(x => x.message).join(" ")
+        : result.message);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Invoice matching failed."); }
+    finally { setBusy(false); }
+  };
+
   const revise = (invoice: SupplierInvoice) => {
     const order = orders.find(x => x.id === invoice.purchaseOrderId);
     if (!order || !invoice.lines.length) return;
