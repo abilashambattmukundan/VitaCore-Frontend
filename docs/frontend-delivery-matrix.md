@@ -34,7 +34,7 @@
 
 | HRMS | Recruitment pipeline, employee lifecycle summary, learning programmes and performance cycles | Fictional HR catalogue; employee profile source is the existing Workforce provider; no recruitment, onboarding, training or performance APIs |
 | Accounts | Branch chart of accounts, fiscal periods, idempotent journal drafts, balanced posting and reasoned reversal journals | Live backend general-ledger foundation with trial balance; Billing is not auto-posted; bank reconciliation, AP/AR automation, tax and statutory reporting remain unconnected |
-| Procurement | Vendor register, departmental requisitions, purchasing lifecycle and source-workspace links | Fictional procurement catalogue; no RFQ, purchase order, goods receipt or inventory mutation |
+| Procurement | Vendor review, departmental requisitions, purchase orders, issue controls and partial/complete goods receipts | Live backend workflows; no RFQ/tendering, quotation evaluation, vendor payment or automatic Pharmacy inventory posting |
 | Management | Executive overview of finance, people, patient flow, beds/admissions and procurement with source-workspace navigation | Read-only aggregation of existing feature providers; no live governed reporting, approval authority or cross-domain writes |
 
 ## Data-provider boundaries
@@ -47,7 +47,7 @@
 - Insurance reuses the Billing provider through `src/features/insurance/providers/insurance-provider.ts`; Billing remains the owner of invoices, policy and claim records.
 - HRMS uses isolated demo workforce fixtures for its recruitment, learning and performance preview; it does not claim to consume live Workforce staff records. Workforce owns live staff profiles, attendance, rosters and leave.
 - Accounts owns the initial general-ledger foundation; Billing continues to own patient invoices, payments and insurance claims. No automatic posting bridge is connected.
-- Procurement owns sourcing and purchase requests; Pharmacy/Inventory remain the stock and batch owners.
+- Procurement owns vendor approval, requisitions, purchase orders and receipt records; Pharmacy/Inventory remain the stock and batch owners. Goods receipt does not post stock.
 - Management aggregates existing feature providers read-only and routes users to source workspaces; it owns no cross-domain transactions.
 - The dashboard uses `src/app/providers/dashboard-provider.ts`.
 - This keeps UI imports independent from the demo catalogue location. Patient registry, clinical, ADT/bed management, patient-flow queue and Workforce providers use the central API client with authenticated organization/branch context and backend-enforced authorization. Other feature facades remain preview snapshots.
@@ -80,7 +80,7 @@ The current repository is a frontend preview, not a live hospital information sy
 13. Workforce is connected for staff profiles, shift templates/assignments, manual attendance and leave review; remaining gates are payroll, statutory deductions, attendance devices, advanced roster rules and professional credential verification.
 14. Enterprise HRMS recruitment, employee lifecycle, contracts, onboarding, learning, performance and statutory HR records.
 15. Ledger activity reports, bank reconciliation, accounts payable/receivable, billing-to-ledger posting, tax/statutory finance reporting and external ERP integration.
-16. Procurement vendor due diligence, RFQ, quotation evaluation, purchase approvals, purchase orders, goods receipt and inventory hand-off.
+16. RFQ/tendering, quotation evaluation, contracts, vendor payment/AP matching, inventory hand-off, stock/batch integration and external supplier/ERP connections.
 14. Security monitoring, managed devices, session control and incident response.
 15. Server-side configuration, subscription/licensing and feature entitlements.
 16. Clinical intelligence data pipelines, model evaluation, model monitoring and clinical governance for any future clinical AI.
