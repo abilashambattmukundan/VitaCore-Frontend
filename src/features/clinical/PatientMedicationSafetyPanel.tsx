@@ -5,6 +5,10 @@ import {
   type MedicationStatement,
 } from "./providers/medication-safety-api";
 
+export function hasMedicationReconciliationReviewPermission(permissions: string[]): boolean {
+  return permissions.includes("MEDICATION.RECONCILE_REVIEW");
+}
+
 type Props = {
   organizationId: string;
   branchId: string;
@@ -18,7 +22,7 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
   const canManageAllergies = permissions.includes("ALLERGY.MANAGE");
   const canVerifyAllergies = permissions.includes("ALLERGY.VERIFY");
   const canReconcile = permissions.includes("MEDICATION.RECONCILE");
-  const canReviewReconciliation = permissions.includes("MEDICATION.RECONCILE_REVIEW");
+  const canReviewReconciliation = hasMedicationReconciliationReviewPermission(permissions);
   const [allergies, setAllergies] = useState<AllergyStatement[]>([]);
   const [allergyReviews, setAllergyReviews] = useState<AllergyReconciliation[]>([]);
   const [reconciliations, setReconciliations] = useState<MedicationReconciliation[]>([]);
