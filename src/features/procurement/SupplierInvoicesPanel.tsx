@@ -82,7 +82,16 @@ export function SupplierInvoicesPanel() {
     {notice && <div className="enterprise-safety"><CheckCircle2 size={16}/><span>{notice}</span></div>}
     {loading ? <p className="enterprise-empty">Loading supplier invoices…</p> : <div className="enterprise-table-wrap"><table className="enterprise-table"><thead><tr><th>Invoice</th><th>Supplier</th><th>PO</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>
       {invoices.map(invoice => <tr key={invoice.id}><td><b>{invoice.invoiceNumber}</b></td><td>{invoice.vendorName ?? invoice.vendorId}</td><td>{orders.find(x => x.id === invoice.purchaseOrderId)?.purchaseOrderNumber ?? invoice.purchaseOrderId}</td><td>{invoice.invoiceDate}</td><td>{money(invoice.invoiceTotal, invoice.currencyCode)}</td><td><span className="enterprise-state">{invoice.statusCode}</span></td><td><div className="proc-actions">
-        {["DRAFT", "EXCEPTION"].includes(invoice.statusCode) && canMatch && <button disabled={busy} onClick={() => void run(async () => { const result = await api!.matchSupplierInvoice(invoice.id); if (result.hasExceptions) throw new Error(result.message); }, "Three-way match passed.")}>Run match</button>}
+        {["DRAFT", "EXCEPTION"].includes(invoice.statusCode) && canMatch && <button disabled={busy} onClick={() => void (async () => {
+          setBusy(true); setError(""); setNotice("");
+          try {
+            const result = await api!.matchSupplierInvoice(invoice.id);
+            await load();
+            if (result.hasExceptions) setError(result.message);
+            else setNotice("Three-way match passed.");
+          } catch (cause) { setError(cause instanceof Error ? cause.message : "Invoice matching failed."); }
+          finally { setBusy(false); }
+        })()}>Run match</button>}
         {invoice.statusCode === "MATCHED" && canApprove && invoice.createdByIdentityId !== identityId && invoice.matchedByIdentityId !== identityId && <><input aria-label={"Approval reason " + invoice.id} placeholder="Approval reason" value={approvalReasons[invoice.id] ?? ""} onChange={e => setApprovalReasons(x => ({ ...x, [invoice.id]: e.target.value }))}/><button disabled={busy || !approvalReasons[invoice.id]?.trim()} onClick={() => void run(() => api!.approveSupplierInvoice(invoice.id, approvalReasons[invoice.id].trim()), "Invoice approved for accounting handoff.")}>Approve</button></>}
       </div></td></tr>)}
     </tbody></table>{!invoices.length && <p className="enterprise-empty">No supplier invoices have been captured for this branch.</p>}</div>}
