@@ -1,6 +1,7 @@
 import { apiGet, apiPost } from "../../../app/api/api-client";
 
 export type AccountingContext = { organizationId: string; branchId: string };
+export type AccountingBaseCurrency = { baseCurrencyCode: string | null; configuredByIdentityId: string | null; configuredAtUtc: string | null; version: number | null };
 export type LedgerAccount = {
   id: string; code: string; name: string; accountTypeCode: "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE";
   normalBalanceCode: "DEBIT" | "CREDIT"; isActive: boolean;
@@ -38,6 +39,9 @@ export function createAccountingApi(context: AccountingContext) {
   const root = base(context.organizationId);
   const headers = { "X-Organization-Id": context.organizationId, "X-Branch-Id": context.branchId };
   return {
+    getBaseCurrency: (signal?: AbortSignal) => apiGet<AccountingBaseCurrency>(`${root}/settings/base-currency`, signal, headers),
+    setBaseCurrency: (baseCurrencyCode: string, signal?: AbortSignal) =>
+      apiPost<AccountingBaseCurrency>(`${root}/settings/base-currency`, { baseCurrencyCode }, signal, headers),
     listAccounts: (signal?: AbortSignal) => apiGet<LedgerAccount[]>(`${root}/accounts`, signal, headers),
     createAccount: (input: { code: string; name: string; accountTypeCode: LedgerAccount["accountTypeCode"]; normalBalanceCode: LedgerAccount["normalBalanceCode"] }, signal?: AbortSignal) =>
       apiPost<LedgerAccount>(`${root}/accounts`, input, signal, headers),
