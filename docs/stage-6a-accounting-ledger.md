@@ -1,6 +1,6 @@
 # Stage 6A — General ledger and journal controls
 
-**Status: Live accounting workspace implemented; final CI and browser E2E validation pending.**
+**Status: Live accounting workspace and frontend CI validated; browser E2E remains open.**
 
 ## Connected frontend workflows
 
@@ -23,4 +23,4 @@ Patient Billing invoices and payments are not auto-posted. Accounts payable/rece
 
 ## Validation gates
 
-Provider tests verify branch headers, idempotency keys and trial balance routes. Workspace tests verify live branch records, journal draft form and permission gates. Final CI must pass Vitest, ESLint, strict TypeScript and production build. Browser E2E must cover branch isolation, duplicate requests, balanced posting, period close guard and immutable reversal workflows.
+Provider tests verify branch headers, idempotency keys and trial balance routes. Workspace tests verify live branch records, journal draft form and permission gates. Frontend CI passed on feature head 6dbe7ea5bdd55b516bc102db16e19d3db4a542c6: 100 tests across 29 files, ESLint with zero warnings, strict TypeScript and production build. CI: https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49506972092. Browser E2E must cover branch isolation, duplicate requests, balanced posting, period close guard and immutable reversal workflows.
