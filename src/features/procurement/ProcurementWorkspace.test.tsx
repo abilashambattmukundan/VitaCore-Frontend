@@ -28,7 +28,7 @@ describe("ProcurementWorkspace", () => {
     mocks.auth.selectedOrganization.permissions = [
       "PROCUREMENT.READ", "PROCUREMENT.MANAGE", "VENDOR.REVIEW", "REQUISITION.CREATE",
       "REQUISITION.SUBMIT", "REQUISITION.REVIEW", "PURCHASE_ORDER.CREATE",
-      "PURCHASE_ORDER.ISSUE", "GOODS_RECEIPT.RECORD", "SUPPLIER_INVOICE.CAPTURE",
+      "PURCHASE_ORDER.ISSUE", "GOODS_RECEIPT.RECORD", "SUPPLIER_INVOICE.CAPTURE", "SUPPLIER_INVOICE.MATCH",
     ];
     mocks.api.listVendors.mockResolvedValue([vendor]);
     mocks.api.listRequisitions.mockResolvedValue([requisition]);
@@ -120,6 +120,36 @@ describe("ProcurementWorkspace", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Line 2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save correction" })).toBeInTheDocument();
+  });
+
+
+  it("shows line-level reasons when a supplier invoice fails three-way matching", async () => {
+    mocks.api.listPurchaseOrders.mockResolvedValue([{
+      id: "po-1", requisitionId: "req-1", vendorId: "vendor-1", vendorName: "Sterile Supplies",
+      purchaseOrderNumber: "PO-1", expectedDeliveryDate: "2026-12-20", currencyCode: "INR", statusCode: "ISSUED",
+      createdByIdentityId: "identity-2", issuedByIdentityId: "identity-3", issuedAtUtc: "2026-12-15T10:00:00Z",
+      version: 1, lines: [{ id: "po-line-1", requisitionLineId: "req-line-1", lineNumber: 1,
+        itemDescription: "Dressing pack", orderedQuantity: 5, receivedQuantity: 5,
+        remainingQuantity: 0, unitCode: "PACK", unitPrice: 10 }],
+    }]);
+    mocks.api.listSupplierInvoices.mockResolvedValue([{
+      id: "invoice-1", vendorId: "vendor-1", vendorName: "Sterile Supplies", purchaseOrderId: "po-1",
+      invoiceNumber: "INV-2", invoiceDate: "2026-12-16", dueDate: "2027-01-15", currencyCode: "INR",
+      statusCode: "DRAFT", subtotal: 22, taxTotal: 0, invoiceTotal: 22, createdByIdentityId: "identity-2",
+      matchedByIdentityId: null, matchedAtUtc: null, approvedByIdentityId: null, approvedAtUtc: null,
+      approvalReason: null, journalEntryId: null, version: 1,
+      lines: [{ id: "invoice-line-1", purchaseOrderLineId: "po-line-1", lineNumber: 1,
+        description: "Dressing pack", quantity: 2, unitCode: "PACK", unitPrice: 11, taxAmount: 0, lineSubtotal: 22 }],
+    }]);
+    mocks.api.matchSupplierInvoice.mockResolvedValue({
+      invoice: {}, hasExceptions: true, message: "Invoice requires exception review.",
+      exceptions: [{ code: "UNIT_PRICE_MISMATCH", lineNumber: 1, message: "Invoice line 1 unit price differs from the purchase order." }],
+    });
+    render(<ProcurementWorkspace onNavigate={vi.fn()} />);
+    await screen.findByText("REQ-1");
+    fireEvent.click(screen.getByRole("button", { name: "Supplier invoices" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Match" }));
+    expect(await screen.findByText(/Invoice line 1 unit price differs from the purchase order/)).toBeInTheDocument();
   });
 
 });
