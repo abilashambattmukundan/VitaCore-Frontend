@@ -10,6 +10,7 @@
 - Journal drafts use selected open fiscal periods and branch accounts, carry an idempotency key and create balanced debit/credit lines.
 - Posting is a separate permission-gated action; backend validates line balance, account status and period dates.
 - Reversal creates a separate journal with reason and source linkage; original posted entries remain visible and unchanged.
+- Trial balance report loads posted debit/credit totals and account balances for a selected fiscal period.
 - UI uses central API client and organization/branch context. No fictional ledger balances or journals are shown as live data.
 
 ## Permissions
@@ -22,4 +23,4 @@ Patient Billing invoices and payments are not auto-posted. Accounts payable/rece
 
 ## Validation gates
 
-Provider tests verify branch headers and idempotency keys. Workspace tests verify live branch records, journal draft form and permission gates. Final CI must pass Vitest, ESLint, strict TypeScript and production build. Browser E2E must cover branch isolation, duplicate requests, balanced posting, period close guard and immutable reversal workflows.
+Provider tests verify branch headers, idempotency keys and trial balance routes. Workspace tests verify live branch records, journal draft form and permission gates. Final CI must pass Vitest, ESLint, strict TypeScript and production build. Browser E2E must cover branch isolation, duplicate requests, balanced posting, period close guard and immutable reversal workflows.
