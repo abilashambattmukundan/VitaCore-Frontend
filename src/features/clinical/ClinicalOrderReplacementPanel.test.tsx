@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ClinicalOrderReplacementPanel } from "./ClinicalOrderReplacementPanel";
 
-const getReplacementChain = vi.fn();
+const { getReplacementChain } = vi.hoisted(() => ({ getReplacementChain: vi.fn() }));
 
 vi.mock("./providers/clinical-orders-api", () => ({
   createClinicalOrdersApi: () => ({
