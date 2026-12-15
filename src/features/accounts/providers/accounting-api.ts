@@ -17,7 +17,7 @@ export type JournalEntry = {
   id: string; fiscalPeriodId: string; journalNumber: string; journalDate: string;
   description: string; statusCode: "DRAFT" | "POSTED"; debitTotal: number; creditTotal: number;
   createdByIdentityId?: string; postedByIdentityId?: string | null; postedAtUtc: string | null;
-  reversalOfJournalId: string | null; reversedByJournalId: string | null; version: number;
+  reversalOfJournalId: string | null; reversedByJournalId: string | null; version?: number;
   lines?: JournalLine[];
 };
 export type CreateJournalInput = {
