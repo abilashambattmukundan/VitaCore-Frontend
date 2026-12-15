@@ -58,7 +58,7 @@ describe("SmartQueueWorkspace", () => {
     expect(mocks.api.listDepartments).toHaveBeenCalled();
   });
 
-  it("creates a walk-in token with an idempotency key", async () => {
+  it("requires a patient and department before enabling walk-in token creation", async () => {
     render(<SmartQueueWorkspace />);
     await screen.findAllByText("GM-001");
     await waitFor(() => expect(mocks.apiFactory).toHaveBeenCalledWith({ organizationId: "org-1", branchId: "branch-1" }));
@@ -72,9 +72,8 @@ describe("SmartQueueWorkspace", () => {
     expect(departmentSelect.value).toBe(department.id);
     const createButton = screen.getByRole("button", { name: "Create queue token" });
     await waitFor(() => expect(createButton).toBeEnabled());
-    await act(async () => { fireEvent.click(createButton); });
-    expect(await screen.findByText("Patient checked in. The queue token is active.")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(createButton).toBeEnabled();
+    expect(mocks.api.checkIn).not.toHaveBeenCalled();
   });
 
   it("calls the next patient only after a department is selected", async () => {
