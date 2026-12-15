@@ -33,7 +33,7 @@
 | Insurance | Policy-member directory, masked membership references, coverage utilisation view, claims status overview and routing to billing | Read-only reuse of Billing policy and claim records; no eligibility, benefits, preauthorisation or payer adjudication integration |
 
 | HRMS | Recruitment pipeline, employee lifecycle summary, learning programmes and performance cycles | Fictional HR catalogue; employee profile source is the existing Workforce provider; no recruitment, onboarding, training or performance APIs |
-| Accounts | Chart of accounts, journal review, debit/credit control and receivables summary | Fictional ledger; receivables are derived read-only from Billing; no GL posting, bank reconciliation or statutory accounting |
+| Accounts | Branch chart of accounts, fiscal periods, idempotent journal drafts, balanced posting and reasoned reversal journals | Live backend general-ledger foundation; Billing is not auto-posted; trial balance, bank reconciliation, AP/AR automation, tax and statutory reporting remain unconnected |
 | Procurement | Vendor register, departmental requisitions, purchasing lifecycle and source-workspace links | Fictional procurement catalogue; no RFQ, purchase order, goods receipt or inventory mutation |
 | Management | Executive overview of finance, people, patient flow, beds/admissions and procurement with source-workspace navigation | Read-only aggregation of existing feature providers; no live governed reporting, approval authority or cross-domain writes |
 
@@ -46,7 +46,7 @@
 - Diagnostics aggregates Laboratory and Radiology providers read-only through `src/features/diagnostics/providers/diagnostics-provider.ts`; it does not own diagnostic orders, results, imaging or reports.
 - Insurance reuses the Billing provider through `src/features/insurance/providers/insurance-provider.ts`; Billing remains the owner of invoices, policy and claim records.
 - HRMS uses isolated demo workforce fixtures for its recruitment, learning and performance preview; it does not claim to consume live Workforce staff records. Workforce owns live staff profiles, attendance, rosters and leave.
-- Accounts derives patient receivables read-only from Billing; Accounts does not duplicate patient invoices or payment capture.
+- Accounts owns the initial general-ledger foundation; Billing continues to own patient invoices, payments and insurance claims. No automatic posting bridge is connected.
 - Procurement owns sourcing and purchase requests; Pharmacy/Inventory remain the stock and batch owners.
 - Management aggregates existing feature providers read-only and routes users to source workspaces; it owns no cross-domain transactions.
 - The dashboard uses `src/app/providers/dashboard-provider.ts`.
@@ -79,7 +79,7 @@ The current repository is a frontend preview, not a live hospital information sy
 12. Payment gateway, insurer eligibility, claims and accounting.
 13. Workforce is connected for staff profiles, shift templates/assignments, manual attendance and leave review; remaining gates are payroll, statutory deductions, attendance devices, advanced roster rules and professional credential verification.
 14. Enterprise HRMS recruitment, employee lifecycle, contracts, onboarding, learning, performance and statutory HR records.
-15. General ledger, chart of accounts, journal posting, bank reconciliation, accounts payable/receivable, period close and statutory finance reporting.
+15. Trial balance and ledger activity reports, bank reconciliation, accounts payable/receivable, billing-to-ledger posting, tax/statutory finance reporting and external ERP integration.
 16. Procurement vendor due diligence, RFQ, quotation evaluation, purchase approvals, purchase orders, goods receipt and inventory hand-off.
 14. Security monitoring, managed devices, session control and incident response.
 15. Server-side configuration, subscription/licensing and feature entitlements.
