@@ -167,7 +167,7 @@ export function SmartQueueWorkspace() {
   const checkIn = () => {
     if (!api || !patientId || !departmentId) return;
     void run(async () => {
-      const created = await api.checkIn({ patientId, departmentId, visitTypeCode }, createIdempotencyKey());
+      const created = await api.checkIn({ patientId, departmentId, visitTypeCode: visitType }, createIdempotencyKey());
       setSelected(created.id);
       setShowCheckin(false);
       setPatientId("");
