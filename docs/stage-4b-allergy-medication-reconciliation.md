@@ -29,9 +29,15 @@ All routes are under /api/v1/organizations/{organizationId}/patients/{patientId}
 ## Permissions
 
 - ALLERGY.READ, ALLERGY.MANAGE, ALLERGY.VERIFY
-- MEDICATION.RECONCILE
+- MEDICATION.RECONCILE — record and read source-aware medication history.
+- MEDICATION.RECONCILE_REVIEW — separate privilege required to finalize medication reconciliation decisions.
 
 The backend resolves the authenticated actor from validated identity claims and active identity records. Organization and branch selectors are context only and are validated server-side.
+
+## Validation hardening added
+
+- Medication reconciliation review is now separated from data capture/read access by the dedicated `MEDICATION.RECONCILE_REVIEW` permission. The review API enforces this server-side; the frontend only displays final decision actions when the same permission is present.
+- This permission separation is an application authorization boundary, not proof of professional licensure or prescribing privilege. Credential verification remains an external governance dependency.
 
 ## Still blocked / not complete
 
