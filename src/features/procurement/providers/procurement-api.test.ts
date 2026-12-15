@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { apiGet, apiPost } from "../../../app/api/api-client";
+import { apiGet, apiPost, apiPut } from "../../../app/api/api-client";
 import { createProcurementApi } from "./procurement-api";
 
-vi.mock("../../../app/api/api-client", () => ({ apiGet: vi.fn(), apiPost: vi.fn() }));
+vi.mock("../../../app/api/api-client", () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPut: vi.fn() }));
 const headers = { "X-Organization-Id": "org-1", "X-Branch-Id": "branch-1" };
 
 describe("procurement API provider", () => {
@@ -50,6 +50,9 @@ describe("procurement API provider", () => {
     api.createSupplierInvoice(invoice, "invoice-key");
     expect(apiPost).toHaveBeenCalledWith("organizations/org-1/procurement/invoices", invoice,
       undefined, { ...headers, "Idempotency-Key": "invoice-key" });
+    api.replaceSupplierInvoiceLines("invoice-1", { lines: invoice.lines });
+    expect(apiPut).toHaveBeenCalledWith("organizations/org-1/procurement/invoices/invoice-1/lines",
+      { lines: invoice.lines }, undefined, headers);
     api.matchSupplierInvoice("invoice-1");
     api.approveSupplierInvoice("invoice-1", "Independent review complete.");
     expect(apiPost).toHaveBeenCalledWith("organizations/org-1/procurement/invoices/invoice-1/match", {}, undefined, headers);
