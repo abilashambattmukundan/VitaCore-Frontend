@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { hasMedicationReconciliationReviewPermission, PatientMedicationSafetyPanel } from "./PatientMedicationSafetyPanel";
+import { PatientMedicationSafetyPanel } from "./PatientMedicationSafetyPanel";
+import { hasMedicationReconciliationReviewPermission } from "./medication-safety-permissions";
 
 describe("PatientMedicationSafetyPanel", () => {
   it("requires a separate reviewer permission for medication reconciliation decisions", () => {
