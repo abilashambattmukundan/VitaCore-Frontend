@@ -148,7 +148,7 @@ describe("ProcurementWorkspace", () => {
     render(<ProcurementWorkspace onNavigate={vi.fn()} />);
     await screen.findByText("REQ-1");
     fireEvent.click(screen.getByRole("button", { name: "Supplier invoices" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Match" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Run match" }));
     expect(await screen.findByText(/Invoice line 1 unit price differs from the purchase order/)).toBeInTheDocument();
   });
 
