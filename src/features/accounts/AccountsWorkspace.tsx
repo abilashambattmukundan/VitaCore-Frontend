@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, BookOpen, CheckCircle2, Plus, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import { useAuth } from "../auth/auth-context";
+import "./accounts-workspace.css";
 import { createAccountingApi, type FiscalPeriod, type JournalEntry, type LedgerAccount } from "./providers/accounting-api";
 
 type Props = { onNavigate: (page: string) => void };
