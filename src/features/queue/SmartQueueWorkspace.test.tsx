@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     selectedOrganization: { organizationId: "org-1", permissions: [] as string[] },
     selectedBranch: { branchId: "branch-1" },
   },
+  apiFactory: vi.fn(),
   api: {
     listDepartments: vi.fn(), listEntries: vi.fn(), checkIn: vi.fn(), callNext: vi.fn(),
     updateStatus: vi.fn(), updatePriority: vi.fn(), listEvents: vi.fn(),
@@ -15,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../auth/auth-context", () => ({ useAuth: () => mocks.auth }));
-vi.mock("./providers/queue-provider", () => ({ createQueueApi: () => mocks.api }));
+vi.mock("./providers/queue-provider", () => ({ createQueueApi: (...args: unknown[]) => { mocks.apiFactory(...args); return mocks.api; } }));
 vi.mock("../patients/providers/patient-care-api", () => ({ createPatientCareApi: () => mocks.patientApi }));
 
 const department = { id: "dept-1", departmentCode: "GENERAL_MEDICINE", displayName: "General Medicine", isActive: true };
@@ -35,6 +36,7 @@ function grant(...permissions: string[]) {
 describe("SmartQueueWorkspace", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.apiFactory.mockClear();
     vi.stubGlobal("crypto", { randomUUID: () => "queue-test-idempotency-key" });
     grant("QUEUE.READ", "QUEUE.CHECK_IN", "QUEUE.CALL_NEXT", "QUEUE.MANAGE", "QUEUE.TRIAGE", "PATIENT.READ", "DEPARTMENT.READ");
     mocks.api.listDepartments.mockResolvedValue([department]);
@@ -59,6 +61,7 @@ describe("SmartQueueWorkspace", () => {
   it("creates a walk-in token with an idempotency key", async () => {
     render(<SmartQueueWorkspace />);
     await screen.findAllByText("GM-001");
+    await waitFor(() => expect(mocks.apiFactory).toHaveBeenCalledWith({ organizationId: "org-1", branchId: "branch-1" }));
     fireEvent.click(screen.getByRole("button", { name: "Check in patient" }));
     const patientSelect = screen.getByLabelText("Patient") as HTMLSelectElement;
     const departmentSelect = screen.getByLabelText("Department") as HTMLSelectElement;
