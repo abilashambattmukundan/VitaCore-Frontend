@@ -1,5 +1,5 @@
 import { initialInvoices, initialPayments, initialClaims } from "../../billing/providers/billing-provider";
-import { initialStaff, initialAttendance, initialLeaveRequests } from "../../workforce/providers/workforce-provider";
+import { initialStaff, initialAttendance, initialLeaveRequests } from "../../../demo/workforce-catalog";
 import { requisitions, journalEntries, candidates, learningRecords, performanceCycles } from "../../../demo/enterprise-catalog";
 import { initialAdmissions, initialBeds } from "../../../demo/admission-catalog";
 import { initialQueue } from "../../../demo/queue-catalog";
