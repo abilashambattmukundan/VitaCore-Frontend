@@ -39,4 +39,21 @@ describe("procurement API provider", () => {
     expect(apiPost).toHaveBeenNthCalledWith(3, "organizations/org-1/procurement/goods-receipts",
       receipt, undefined, { ...headers, "Idempotency-Key": "grn-key" });
   });
+  it("uses branch-scoped invoice APIs and idempotency for capture", () => {
+    const api = createProcurementApi({ organizationId: "org-1", branchId: "branch-1" });
+    api.listSupplierInvoices();
+    expect(apiGet).toHaveBeenCalledWith("organizations/org-1/procurement/invoices", undefined, headers);
+    const invoice = { purchaseOrderId: "po-1", invoiceNumber: "INV-1", invoiceDate: "2026-12-16",
+      dueDate: "2027-01-15", currencyCode: "INR",
+      lines: [{ purchaseOrderLineId: "line-1", description: "Dressing pack", quantity: 2,
+        unitCode: "PACK", unitPrice: 10, taxAmount: 3.6 }] };
+    api.createSupplierInvoice(invoice, "invoice-key");
+    expect(apiPost).toHaveBeenCalledWith("organizations/org-1/procurement/invoices", invoice,
+      undefined, { ...headers, "Idempotency-Key": "invoice-key" });
+    api.matchSupplierInvoice("invoice-1");
+    api.approveSupplierInvoice("invoice-1", "Independent review complete.");
+    expect(apiPost).toHaveBeenCalledWith("organizations/org-1/procurement/invoices/invoice-1/match", {}, undefined, headers);
+    expect(apiPost).toHaveBeenLastCalledWith("organizations/org-1/procurement/invoices/invoice-1/approve",
+      { reason: "Independent review complete." }, undefined, headers);
+  });
 });
