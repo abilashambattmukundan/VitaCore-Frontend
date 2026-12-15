@@ -39,13 +39,14 @@ The frontend will consume the backend Stage 6C accounts-payable contract. It mus
 
 Implemented in the frontend branch:
 - Typed supplier invoice API methods using the shared authenticated client, branch headers and idempotency keys.
-- Supplier invoice register and capture panel embedded in the procurement workspace.
+- Supplier invoice register and multi-line capture panel embedded in the procurement workspace.
+- Creator-only multi-line correction for exception invoices, returning corrected invoices to draft for a fresh match.
 - Match and independent approval actions, with status refresh after both match success and exception outcomes.
 - Tests for API branch scoping/idempotency and workspace invoice navigation/data rendering.
 
 Still open:
 - Detailed per-line match comparison and persisted exception reasons/resolution.
-- Multi-line exception correction UI and review/approval audit timeline presentation.
+- Detailed per-line match comparison, persisted exception reasons/resolution, and review/approval audit timeline presentation.
 - Multi-line journal account mapping and detailed journal hand-off result/audit display.
 - Expanded permission, branch-switch, error/retry and concurrent-update tests; UI for FX exception handling remains out of scope until the approved FX workflow is defined.
 
