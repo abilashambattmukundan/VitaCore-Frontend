@@ -1,18 +1,156 @@
-import { useMemo, useState } from "react";
-import { ArrowUpRight, BookOpen, FileBarChart, Search, ShieldAlert, Wallet } from "lucide-react";
-import { accounts, initialInvoices, initialPayments, journalEntries } from "./providers/accounts-provider";
-type Props={onNavigate:(page:string)=>void};
-const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(value);
-export function AccountsWorkspace({onNavigate}:Props){
- const [group,setGroup]=useState("All accounts"),[query,setQuery]=useState("");
- const visible=accounts.filter(item=>(group==="All accounts"||item.group===group)&&(item.code+" "+item.name).toLowerCase().includes(query.toLowerCase()));
- const income=accounts.filter(item=>item.group==="Income").reduce((sum,item)=>sum+item.balance,0),expenses=accounts.filter(item=>item.group==="Expense").reduce((sum,item)=>sum+item.balance,0);
- const receivables=initialInvoices.reduce((sum,invoice)=>sum+invoice.lines.reduce((s,line)=>s+line.quantity*line.unitPrice-line.discount,0),0)-initialPayments.reduce((sum,payment)=>sum+payment.amount,0);
- const balanced=useMemo(()=>journalEntries.every(item=>item.debit===item.credit),[]);
- return <main className="enterprise-workspace"><section className="enterprise-hero accounts-hero"><div><span className="enterprise-eyebrow">FINANCE & CONTROL · ACCOUNTS</span><h1>Clarity in every<br/><em>financial decision.</em></h1><p>Review the chart of accounts, journal controls and financial position across the organisation.</p></div><aside><Wallet size={25}/><b>Financial accounts</b><small>Illustrative ledger view</small><button onClick={()=>onNavigate("Billing")}>Open patient billing <ArrowUpRight size={14}/></button></aside></section>
- <div className="enterprise-safety" role="note"><ShieldAlert size={17}/><span><b>Accounts preview only.</b> All ledger balances and journals are fictional. No general ledger is posted, bank reconciled, supplier paid, tax calculated or statutory report filed. Billing remains the owner of patient invoices and payment records.</span></div>
- <section className="enterprise-metrics"><article><span>Income accounts</span><b>{money(income)}</b><small>Sample account balances</small></article><article><span>Expense accounts</span><b>{money(expenses)}</b><small>Sample account balances</small></article><article><span>Patient receivables estimate</span><b>{money(Math.max(0,receivables))}</b><small>Derived from Billing preview</small></article><article><span>Journal control</span><b>{balanced?"Balanced":"Review"}</b><small>Debit/credit equality check</small></article></section>
- <section className="enterprise-panel"><header><div><span className="enterprise-kicker">GENERAL LEDGER STRUCTURE</span><h2>Chart of accounts</h2><p>Account group and illustrative closing balances.</p></div><div className="enterprise-filters"><label><Search size={15}/><input aria-label="Search accounts" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search account"/></label><select aria-label="Filter account group" value={group} onChange={e=>setGroup(e.target.value)}>{["All accounts","Asset","Liability","Equity","Income","Expense"].map(value=><option key={value}>{value}</option>)}</select></div></header><div className="enterprise-table-wrap"><table className="enterprise-table"><thead><tr><th>Code</th><th>Account</th><th>Group</th><th>Balance</th></tr></thead><tbody>{visible.map(item=><tr key={item.code}><td>{item.code}</td><td><b>{item.name}</b></td><td><span className="enterprise-state">{item.group}</span></td><td>{money(item.balance)}</td></tr>)}</tbody></table>{visible.length===0&&<p className="enterprise-empty">No accounts match your filter.</p>}</div></section>
- <section className="enterprise-panel"><header><div><span className="enterprise-kicker">JOURNAL CONTROL</span><h2>Journal entries</h2><p>Read-only review of sample balanced journal records.</p></div><BookOpen size={20}/></header><div className="enterprise-table-wrap"><table className="enterprise-table"><thead><tr><th>Reference</th><th>Date</th><th>Description</th><th>Debit</th><th>Credit</th><th>Status</th></tr></thead><tbody>{journalEntries.map(item=><tr key={item.id}><td>{item.id}</td><td>{item.date}</td><td>{item.description}</td><td>{money(item.debit)}</td><td>{money(item.credit)}</td><td><span className="enterprise-state">{item.status}</span></td></tr>)}</tbody></table></div></section>
- <div className="enterprise-shortcuts"><button onClick={()=>onNavigate("Billing")}><FileBarChart size={17}/> Patient billing & claims <ArrowUpRight size={14}/></button><span>Accounts is the enterprise ledger preview; it does not duplicate the Billing invoice/payment lifecycle or post real financial transactions.</span></div></main>;
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Plus, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
+import { useAuth } from "../auth/auth-context";
+import { createAccountingApi, type FiscalPeriod, type JournalEntry, type LedgerAccount } from "./providers/accounting-api";
+
+type Props = { onNavigate: (page: string) => void };
+type Tab = "Accounts" | "Periods" | "Journals";
+const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(value);
+const today = () => new Date().toISOString().slice(0, 10);
+const idempotencyKey = () => globalThis.crypto?.randomUUID?.() ?? `journal-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+export function AccountsWorkspace({ onNavigate }: Props) {
+  const auth = useAuth();
+  const organizationId = auth.selectedOrganization?.organizationId ?? "";
+  const branchId = auth.selectedBranch?.branchId ?? "";
+  const permissions = auth.selectedOrganization?.permissions ?? [];
+  const canAccountRead = permissions.includes("ACCOUNT.READ") || permissions.includes("ACCOUNT.MANAGE");
+  const canAccountManage = permissions.includes("ACCOUNT.MANAGE");
+  const canPeriodRead = permissions.includes("PERIOD.READ") || permissions.includes("PERIOD.MANAGE");
+  const canPeriodManage = permissions.includes("PERIOD.MANAGE");
+  const canJournalRead = ["JOURNAL.READ", "JOURNAL.CREATE", "JOURNAL.POST", "JOURNAL.REVERSE"].some(p => permissions.includes(p));
+  const canJournalCreate = permissions.includes("JOURNAL.CREATE");
+  const canJournalPost = permissions.includes("JOURNAL.POST");
+  const canJournalReverse = permissions.includes("JOURNAL.REVERSE");
+  const api = useMemo(() => organizationId && branchId ? createAccountingApi({ organizationId, branchId }) : null,
+    [organizationId, branchId]);
+
+  const [tab, setTab] = useState<Tab>("Accounts");
+  const [accounts, setAccounts] = useState<LedgerAccount[]>([]);
+  const [periods, setPeriods] = useState<FiscalPeriod[]>([]);
+  const [journals, setJournals] = useState<JournalEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [accountForm, setAccountForm] = useState(false);
+  const [periodForm, setPeriodForm] = useState(false);
+  const [journalForm, setJournalForm] = useState(false);
+  const [reverseTarget, setReverseTarget] = useState<JournalEntry | null>(null);
+  const [accountCode, setAccountCode] = useState("");
+  const [accountName, setAccountName] = useState("");
+  const [accountType, setAccountType] = useState<LedgerAccount["accountTypeCode"]>("ASSET");
+  const [periodCode, setPeriodCode] = useState("");
+  const [periodStart, setPeriodStart] = useState(today());
+  const [periodEnd, setPeriodEnd] = useState(today());
+  const [journalPeriodId, setJournalPeriodId] = useState("");
+  const [journalNumber, setJournalNumber] = useState("");
+  const [journalDate, setJournalDate] = useState(today());
+  const [journalDescription, setJournalDescription] = useState("");
+  const [debitAccountId, setDebitAccountId] = useState("");
+  const [creditAccountId, setCreditAccountId] = useState("");
+  const [journalAmount, setJournalAmount] = useState("0.00");
+  const [journalMemo, setJournalMemo] = useState("");
+  const [periodCloseReasons, setPeriodCloseReasons] = useState<Record<string, string>>({});
+  const [reversalReason, setReversalReason] = useState("");
+  const [reversalNumber, setReversalNumber] = useState("");
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    if (!api) { setLoading(false); setError("Select an authorized organization and branch to access accounting."); return; }
+    setLoading(true); setError("");
+    setAccounts([]); setPeriods([]); setJournals([]);
+    const jobs: Promise<void>[] = [];
+    const safely = async <T,>(request: Promise<T>, setter: (value: T) => void) => {
+      try { setter(await request); }
+      catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : "An accounting service could not be loaded."); }
+    };
+    if (canAccountRead) jobs.push(safely(api.listAccounts(signal), setAccounts));
+    if (canPeriodRead) jobs.push(safely(api.listPeriods(signal), setPeriods));
+    if (canJournalRead) jobs.push(safely(api.listJournals(undefined, signal), setJournals));
+    await Promise.all(jobs);
+    if (!signal?.aborted) setLoading(false);
+  }, [api, canAccountRead, canPeriodRead, canJournalRead]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  const activeAccounts = accounts.filter(account => account.isActive);
+  const openPeriods = periods.filter(period => period.statusCode === "OPEN");
+  const postedCount = journals.filter(journal => journal.statusCode === "POSTED").length;
+  const draftCount = journals.filter(journal => journal.statusCode === "DRAFT").length;
+  const balanced = journals.filter(journal => journal.statusCode === "POSTED" && journal.debitTotal === journal.creditTotal);
+  const accountMap = useMemo(() => new Map(accounts.map(account => [account.id, account])), [accounts]);
+
+  const run = async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true); setError(""); setNotice("");
+    try { await action(); await load(); setNotice(message); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "The accounting action could not be completed."); }
+    finally { setBusy(false); }
+  };
+
+  const createAccount = () => {
+    if (!api || !accountCode.trim() || !accountName.trim()) return;
+    const normalBalanceCode = accountType === "ASSET" || accountType === "EXPENSE" ? "DEBIT" : "CREDIT";
+    void run(() => api.createAccount({ code: accountCode.trim(), name: accountName.trim(),
+      accountTypeCode: accountType, normalBalanceCode }), "Ledger account created.");
+    setAccountForm(false); setAccountCode(""); setAccountName("");
+  };
+  const createPeriod = () => {
+    if (!api || !periodCode.trim() || periodEnd < periodStart) return;
+    void run(() => api.createPeriod({ periodCode: periodCode.trim(), startsOn: periodStart, endsOn: periodEnd }),
+      "Fiscal period created.");
+    setPeriodForm(false); setPeriodCode("");
+  };
+  const createJournal = () => {
+    if (!api || !journalPeriodId || !debitAccountId || !creditAccountId || debitAccountId === creditAccountId ||
+        !journalNumber.trim() || !journalDescription.trim()) return;
+    const amount = Number(journalAmount);
+    if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) return;
+    void run(() => api.createJournal({
+      fiscalPeriodId: journalPeriodId, journalNumber: journalNumber.trim(), journalDate,
+      description: journalDescription.trim(),
+      lines: [
+        { ledgerAccountId: debitAccountId, debitAmount: amount, creditAmount: 0, memo: journalMemo.trim() || null },
+        { ledgerAccountId: creditAccountId, debitAmount: 0, creditAmount: amount, memo: journalMemo.trim() || null },
+      ],
+    }, idempotencyKey()), "Balanced journal draft created.");
+    setJournalForm(false); setJournalNumber(""); setJournalDescription(""); setJournalMemo(""); setJournalAmount("0.00");
+  };
+  const closePeriod = (period: FiscalPeriod) => {
+    const reason = periodCloseReasons[period.id]?.trim();
+    if (!api || !reason) return;
+    void run(() => api.closePeriod(period.id, reason), "Fiscal period closed.");
+  };
+  const reverseJournal = () => {
+    if (!api || !reverseTarget || !reversalReason.trim() || !reversalNumber.trim()) return;
+    const period = openPeriods.find(item => item.startsOn <= journalDate && item.endsOn >= journalDate) ?? openPeriods[0];
+    if (!period) { setError("An open fiscal period is required for the reversal date."); return; }
+    void run(() => api.reverseJournal(reverseTarget.id, {
+      fiscalPeriodId: period.id, journalNumber: reversalNumber.trim(),
+      journalDate, reason: reversalReason.trim(),
+    }, idempotencyKey()), "Reversing journal posted.");
+    setReverseTarget(null); setReversalReason(""); setReversalNumber("");
+  };
+
+  return <main className="enterprise-workspace accounts-remote">
+    <section className="enterprise-hero accounts-hero"><div><span className="enterprise-eyebrow">FINANCE & CONTROL · ACCOUNTS</span><h1>Clarity in every<br/><em>financial decision.</em></h1><p>Manage the branch chart of accounts, fiscal periods and double-entry journal lifecycle.</p></div><aside><Wallet size={25}/><b>General ledger</b><small>Live branch accounting records</small><button onClick={() => onNavigate("Billing")}>Open patient billing <ArrowUpRight size={14}/></button></aside></section>
+    <div className="enterprise-safety" role="note"><ShieldCheck size={17}/><span><b>Controlled ledger foundation.</b> Journal posting requires equal debit/credit totals and an open fiscal period. Reversals are separate posted journals. This is not a bank reconciliation, tax filing, statutory accounts or audited financial statement service.</span></div>
+    {error && <div className="enterprise-safety" role="alert"><span>{error}</span><button onClick={() => void load()}><RefreshCw size={14}/> Retry</button></div>}
+    {notice && <div className="enterprise-safety"><CheckCircle2 size={16}/><span>{notice}</span></div>}
+    <section className="enterprise-metrics"><article><span>Ledger accounts</span><b>{activeAccounts.length}</b><small>Active branch accounts</small></article><article><span>Open fiscal periods</span><b>{openPeriods.length}</b><small>Posting windows</small></article><article><span>Posted journals</span><b>{postedCount}</b><small>Immutable posted entries</small></article><article><span>Draft journals</span><b>{draftCount}</b><small>Awaiting validation and posting</small></article></section>
+    <nav className="enterprise-tabs">{(["Accounts","Periods","Journals"] as Tab[]).map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
+    {loading && <p className="enterprise-empty">Loading branch accounting records…</p>}
+    {tab === "Accounts" && <section className="enterprise-panel"><header><div><span className="enterprise-kicker">CHART OF ACCOUNTS</span><h2>Ledger accounts</h2><p>Branch-scoped account codes and normal balances.</p></div>{canAccountManage && <button onClick={() => setAccountForm(true)}><Plus size={14}/> Add account</button>}</header><div className="enterprise-table-wrap"><table className="enterprise-table"><thead><tr><th>Code</th><th>Account</th><th>Type</th><th>Normal balance</th><th>Status</th></tr></thead><tbody>{accounts.map(account => <tr key={account.id}><td>{account.code}</td><td><b>{account.name}</b></td><td>{account.accountTypeCode}</td><td>{account.normalBalanceCode}</td><td><span className="enterprise-state">{account.isActive ? "Active" : "Inactive"}</span></td></tr>)}</tbody></table>{!accounts.length && <p className="enterprise-empty">No ledger accounts have been configured for this branch.</p>}</div></section>}
+    {tab === "Periods" && <section className="enterprise-panel"><header><div><span className="enterprise-kicker">PERIOD CONTROL</span><h2>Fiscal periods</h2><p>Overlapping periods are rejected. Periods with draft journals cannot be closed.</p></div>{canPeriodManage && <button onClick={() => setPeriodForm(true)}><Plus size={14}/> Add period</button>}</header><div className="enterprise-table-wrap"><table className="enterprise-table"><thead><tr><th>Period</th><th>Start</th><th>End</th><th>Status</th><th>Close reason / action</th></tr></thead><tbody>{periods.map(period => <tr key={period.id}><td><b>{period.periodCode}</b></td><td>{period.startsOn}</td><td>{period.endsOn}</td><td><span className="enterprise-state">{period.statusCode}</span></td><td>{period.statusCode === "OPEN" && canPeriodManage ? <div className="account-close-cell"><input aria-label={"Close reason " + period.id} value={periodCloseReasons[period.id] ?? ""} onChange={e => setPeriodCloseReasons(current => ({ ...current, [period.id]: e.target.value }))} placeholder="Required close reason"/><button disabled={busy || !periodCloseReasons[period.id]?.trim()} onClick={() => closePeriod(period)}>Close period</button></div> : period.closeReason ?? "—"}</td></tr>)}</tbody></table>{!periods.length && <p className="enterprise-empty">No fiscal periods have been configured.</p>}</div></section>}
+    {tab === "Journals" && <section className="enterprise-panel"><header><div><span className="enterprise-kicker">DOUBLE-ENTRY CONTROL</span><h2>Journal entries</h2><p>Drafts can be posted only after balance and period validation. Posted journals are not edited in place.</p></div>{canJournalCreate && <button disabled={!openPeriods.length || activeAccounts.length < 2} onClick={() => { setJournalPeriodId(openPeriods[0]?.id ?? ""); setDebitAccountId(activeAccounts[0]?.id ?? ""); setCreditAccountId(activeAccounts[1]?.id ?? ""); setJournalForm(true); }}><Plus size={14}/> New journal</button>}</header><div className="enterprise-table-wrap"><table className="enterprise-table"><thead><tr><th>Reference</th><th>Date</th><th>Description</th><th>Debit</th><th>Credit</th><th>Status</th><th>Actions</th></tr></thead><tbody>{journals.map(journal => <tr key={journal.id}><td><b>{journal.journalNumber}</b></td><td>{journal.journalDate}</td><td>{journal.description}</td><td>{money(journal.debitTotal)}</td><td>{money(journal.creditTotal)}</td><td><span className="enterprise-state">{journal.statusCode}</span></td><td><div className="account-actions">{canJournalPost && journal.statusCode === "DRAFT" && <button disabled={busy} onClick={() => void run(() => api!.postJournal(journal.id), "Journal posted to the ledger.")}>Post</button>}{canJournalReverse && journal.statusCode === "POSTED" && !journal.reversedByJournalId && <button disabled={busy} onClick={() => { setReverseTarget(journal); setReversalNumber(`REV-${journal.journalNumber}`); setJournalDate(today()); }}>Reverse</button>}</div></td></tr>)}</tbody></table>{!journals.length && <p className="enterprise-empty">No journal entries have been created.</p>}</div><p className="enterprise-note">{balanced.length} posted journals currently balance. Billing invoice/payment data remains owned by the Billing module and is not automatically posted into this ledger.</p></section>}
+    <div className="enterprise-shortcuts"><button onClick={() => onNavigate("Billing")}><BookOpen size={17}/> Patient billing & claims <ArrowUpRight size={14}/></button><span>Accounts is now a live general-ledger foundation. Bank reconciliation, AP/AR automation, tax and statutory reporting remain separate workstreams.</span></div>
+
+    {accountForm && <div className="enterprise-backdrop"><section className="enterprise-modal" role="dialog" aria-modal="true" aria-labelledby="account-form-title"><header><div><span className="enterprise-kicker">CHART OF ACCOUNTS</span><h2 id="account-form-title">Create ledger account</h2></div><button onClick={() => setAccountForm(false)}>×</button></header><label>Account code<input value={accountCode} onChange={e => setAccountCode(e.target.value)}/></label><label>Account name<input value={accountName} onChange={e => setAccountName(e.target.value)}/></label><label>Account type<select value={accountType} onChange={e => setAccountType(e.target.value as LedgerAccount["accountTypeCode"])}>{(["ASSET","LIABILITY","EQUITY","INCOME","EXPENSE"] as const).map(type => <option key={type} value={type}>{type}</option>)}</select></label><p className="enterprise-note">Normal balance is derived from the selected account type and enforced by the backend.</p><footer><button onClick={() => setAccountForm(false)}>Cancel</button><button disabled={busy || !accountCode.trim() || !accountName.trim()} onClick={createAccount}>Save account</button></footer></section></div>}
+    {periodForm && <div className="enterprise-backdrop"><section className="enterprise-modal" role="dialog" aria-modal="true" aria-labelledby="period-form-title"><header><div><span className="enterprise-kicker">PERIOD CONTROL</span><h2 id="period-form-title">Create fiscal period</h2></div><button onClick={() => setPeriodForm(false)}>×</button></header><label>Period code<input value={periodCode} onChange={e => setPeriodCode(e.target.value)}/></label><div className="account-form-grid"><label>Starts on<input type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)}/></label><label>Ends on<input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)}/></label></div><footer><button onClick={() => setPeriodForm(false)}>Cancel</button><button disabled={busy || !periodCode.trim() || periodEnd < periodStart} onClick={createPeriod}>Save period</button></footer></section></div>}
+    {journalForm && <div className="enterprise-backdrop"><section className="enterprise-modal" role="dialog" aria-modal="true" aria-labelledby="journal-form-title"><header><div><span className="enterprise-kicker">DOUBLE-ENTRY CONTROL</span><h2 id="journal-form-title">Create journal draft</h2></div><button onClick={() => setJournalForm(false)}>×</button></header><label>Fiscal period<select value={journalPeriodId} onChange={e => setJournalPeriodId(e.target.value)}>{openPeriods.map(period => <option key={period.id} value={period.id}>{period.periodCode}</option>)}</select></label><label>Journal number<input value={journalNumber} onChange={e => setJournalNumber(e.target.value)}/></label><label>Journal date<input type="date" value={journalDate} onChange={e => setJournalDate(e.target.value)}/></label><label>Description<input value={journalDescription} onChange={e => setJournalDescription(e.target.value)}/></label><div className="account-form-grid"><label>Debit account<select value={debitAccountId} onChange={e => setDebitAccountId(e.target.value)}>{activeAccounts.map(account => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}</select></label><label>Credit account<select value={creditAccountId} onChange={e => setCreditAccountId(e.target.value)}>{activeAccounts.map(account => <option key={account.id} value={account.id}>{account.code} · {account.name}</option>)}</select></label></div><label>Amount (INR)<input type="number" min="0.01" step="0.01" value={journalAmount} onChange={e => setJournalAmount(e.target.value)}/></label><label>Line memo<input value={journalMemo} onChange={e => setJournalMemo(e.target.value)}/></label><p className="enterprise-note">This form creates a balanced two-line draft. Posting remains a separate permission-controlled action.</p><footer><button onClick={() => setJournalForm(false)}>Cancel</button><button disabled={busy || !journalNumber.trim() || !journalDescription.trim() || debitAccountId === creditAccountId || Number(journalAmount) <= 0} onClick={createJournal}>Create draft</button></footer></section></div>}
+    {reverseTarget && <div className="enterprise-backdrop"><section className="enterprise-modal" role="dialog" aria-modal="true" aria-labelledby="reverse-form-title"><header><div><span className="enterprise-kicker">REVERSAL WORKFLOW</span><h2 id="reverse-form-title">Reverse {reverseTarget.journalNumber}</h2></div><button onClick={() => setReverseTarget(null)}>×</button></header><label>Reversal journal number<input value={reversalNumber} onChange={e => setReversalNumber(e.target.value)}/></label><label>Reversal date<input type="date" value={journalDate} onChange={e => setJournalDate(e.target.value)}/></label><label>Reason<input value={reversalReason} onChange={e => setReversalReason(e.target.value)}/></label><p className="enterprise-note">A separate reversing journal is created. The original posted entry is retained.</p><footer><button onClick={() => setReverseTarget(null)}>Cancel</button><button disabled={busy || !reversalNumber.trim() || !reversalReason.trim()} onClick={reverseJournal}>Post reversal</button></footer></section></div>}
+  </main>;
 }
