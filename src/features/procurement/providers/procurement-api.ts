@@ -22,7 +22,7 @@ export type PurchaseOrderLine = {
 };
 export type PurchaseOrder = {
   id: string; requisitionId: string; vendorId: string; vendorName: string | null;
-  purchaseOrderNumber: string; expectedDeliveryDate: string; statusCode: string;
+  purchaseOrderNumber: string; expectedDeliveryDate: string; currencyCode: string | null; statusCode: string;
   createdByIdentityId: string; issuedByIdentityId: string | null; issuedAtUtc: string | null; version: number; lines: PurchaseOrderLine[];
 };
 export type GoodsReceipt = {
