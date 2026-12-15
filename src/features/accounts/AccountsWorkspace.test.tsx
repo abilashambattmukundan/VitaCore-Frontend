@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   auth: { selectedOrganization: { organizationId: "org-1", permissions: [] as string[] },
     selectedBranch: { branchId: "branch-1" } },
   api: {
-    listAccounts: vi.fn(), createAccount: vi.fn(), listPeriods: vi.fn(), createPeriod: vi.fn(),
+    getBaseCurrency: vi.fn(), setBaseCurrency: vi.fn(), listAccounts: vi.fn(), createAccount: vi.fn(), listPeriods: vi.fn(), createPeriod: vi.fn(),
     closePeriod: vi.fn(), listJournals: vi.fn(), getJournal: vi.fn(), createJournal: vi.fn(),
     postJournal: vi.fn(), reverseJournal: vi.fn(),
   },
@@ -29,6 +29,8 @@ describe("AccountsWorkspace", () => {
       "ACCOUNT.READ", "ACCOUNT.MANAGE", "PERIOD.READ", "PERIOD.MANAGE",
       "JOURNAL.READ", "JOURNAL.CREATE", "JOURNAL.POST", "JOURNAL.REVERSE",
     ];
+    mocks.api.getBaseCurrency.mockResolvedValue({ baseCurrencyCode: null, configuredByIdentityId: null, configuredAtUtc: null, version: null });
+    mocks.api.setBaseCurrency.mockResolvedValue({ baseCurrencyCode: "INR", configuredByIdentityId: "identity-1", configuredAtUtc: "2026-12-16T00:00:00Z", version: 1 });
     mocks.api.listAccounts.mockResolvedValue(accounts);
     mocks.api.listPeriods.mockResolvedValue(periods);
     mocks.api.listJournals.mockResolvedValue([]);
