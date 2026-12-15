@@ -1,6 +1,6 @@
 # Stage 6B — procurement, approvals and goods receipt
 
-**Status: Live procurement workspace implemented; final CI and browser E2E validation pending.**
+**Status: Live procurement workspace and frontend CI validated; browser E2E remains open.**
 
 ## Connected workflows
 
@@ -18,4 +18,4 @@ No RFQ/tendering, quote evaluation, contracts, vendor payments, AP invoice match
 
 ## Validation gates
 
-Provider tests cover branch scoping and idempotency headers. Workspace tests cover live data, permission-gated requisition creation and Pharmacy ownership disclosure. CI must pass Vitest, ESLint, strict TypeScript and production build. Browser E2E must verify branch/role separation, approvals, duplicate requests and concurrent partial receipts.
+Provider tests cover branch scoping and idempotency headers. Workspace tests cover live data, permission-gated requisition creation and Pharmacy ownership disclosure. Frontend CI passed on feature head d9cea74e850cbfe00e6ac5ce5a11c15f9ef515f1: 103 tests across 30 files, ESLint with zero warnings, strict TypeScript and production build. CI: https://github.com/abilashambattmukundan/VitaCore-Frontend/actions/runs/49509196046. Browser E2E must verify branch/role separation, approvals, duplicate requests and concurrent partial receipts.
