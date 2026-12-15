@@ -33,3 +33,20 @@ The frontend will consume the backend Stage 6C accounts-payable contract. It mus
 - Duplicate submission and idempotency replay behaviour.
 - Cross-branch context change clears prior branch data.
 - Tests cover all transitions and API error mappings; production build, lint and strict TypeScript must pass.
+
+
+## Implementation checkpoint
+
+Implemented in the frontend branch:
+- Typed supplier invoice API methods using the shared authenticated client, branch headers and idempotency keys.
+- Supplier invoice register and capture panel embedded in the procurement workspace.
+- Match and independent approval actions, with status refresh after both match success and exception outcomes.
+- Tests for API branch scoping/idempotency and workspace invoice navigation/data rendering.
+
+Still open:
+- Detailed per-line match comparison and persisted exception reasons/resolution.
+- Review workflow and approval audit timeline presentation.
+- Accounting journal hand-off display.
+- Expanded permission, branch-switch, error/retry and concurrent-update tests, plus successful CI on the latest commit.
+
+This checkpoint is progress, not the Stage 6C exit gate.
