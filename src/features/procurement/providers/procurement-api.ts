@@ -1,0 +1,61 @@
+import { apiGet, apiPost } from "../../../app/api/api-client";
+
+export type ProcurementContext = { organizationId: string; branchId: string };
+export type ProcurementVendor = {
+  id: string; vendorCode: string; legalName: string; categoryCode: string;
+  contactName: string | null; email: string | null; phone: string | null;
+  statusCode: "UNDER_REVIEW" | "ACTIVE" | "BLOCKED"; reviewReason: string | null; reviewedAtUtc: string | null;
+};
+export type RequisitionLine = {
+  id: string; lineNumber: number; itemDescription: string; quantity: number;
+  unitCode: string; estimatedUnitPrice: number;
+};
+export type PurchaseRequisition = {
+  id: string; requisitionNumber: string; departmentCode: string; purpose: string;
+  requiredBy: string; requestedByIdentityId: string; statusCode: string; estimatedTotal: number;
+  reviewedByIdentityId: string | null; reviewReason: string | null; version: number; lines: RequisitionLine[];
+};
+export type PurchaseOrderLine = {
+  id: string; requisitionLineId: string; lineNumber: number; itemDescription: string;
+  orderedQuantity: number; receivedQuantity: number; remainingQuantity: number; unitCode: string; unitPrice: number;
+};
+export type PurchaseOrder = {
+  id: string; requisitionId: string; vendorId: string; vendorName: string | null;
+  purchaseOrderNumber: string; expectedDeliveryDate: string; statusCode: string;
+  issuedByIdentityId: string | null; issuedAtUtc: string | null; version: number; lines: PurchaseOrderLine[];
+};
+export type GoodsReceipt = {
+  id: string; purchaseOrderId: string; receiptNumber: string; receivedOn: string;
+  receivedAtUtc: string; receivedByIdentityId: string;
+  lines: { id: string; purchaseOrderLineId: string; receivedQuantity: number }[];
+};
+const base = (organizationId: string) => `organizations/${encodeURIComponent(organizationId)}/procurement`;
+
+export function createProcurementApi(context: ProcurementContext) {
+  if (!context.organizationId.trim() || !context.branchId.trim())
+    throw new Error("An authorized organization and branch context are required.");
+  const root = base(context.organizationId);
+  const headers = { "X-Organization-Id": context.organizationId, "X-Branch-Id": context.branchId };
+  return {
+    listVendors: (signal?: AbortSignal) => apiGet<ProcurementVendor[]>(`${root}/vendors`, signal, headers),
+    createVendor: (input: { vendorCode: string; legalName: string; categoryCode: string; contactName?: string; email?: string; phone?: string }, signal?: AbortSignal) =>
+      apiPost<ProcurementVendor>(`${root}/vendors`, input, signal, headers),
+    reviewVendor: (id: string, approve: boolean, reason: string, signal?: AbortSignal) =>
+      apiPost<ProcurementVendor>(`${root}/vendors/${encodeURIComponent(id)}/review`, { approve, reason }, signal, headers),
+    listRequisitions: (signal?: AbortSignal) => apiGet<PurchaseRequisition[]>(`${root}/requisitions`, signal, headers),
+    createRequisition: (input: { requisitionNumber: string; departmentCode: string; purpose: string; requiredBy: string; lines: { itemDescription: string; quantity: number; unitCode: string; estimatedUnitPrice: number }[] }, idempotencyKey: string, signal?: AbortSignal) =>
+      apiPost<PurchaseRequisition>(`${root}/requisitions`, input, signal, { ...headers, "Idempotency-Key": idempotencyKey }),
+    submitRequisition: (id: string, signal?: AbortSignal) =>
+      apiPost<PurchaseRequisition>(`${root}/requisitions/${encodeURIComponent(id)}/submit`, {}, signal, headers),
+    reviewRequisition: (id: string, approve: boolean, reason: string, signal?: AbortSignal) =>
+      apiPost<PurchaseRequisition>(`${root}/requisitions/${encodeURIComponent(id)}/review`, { approve, reason }, signal, headers),
+    listPurchaseOrders: (signal?: AbortSignal) => apiGet<PurchaseOrder[]>(`${root}/purchase-orders`, signal, headers),
+    createPurchaseOrder: (input: { requisitionId: string; vendorId: string; purchaseOrderNumber: string; expectedDeliveryDate: string }, idempotencyKey: string, signal?: AbortSignal) =>
+      apiPost<PurchaseOrder>(`${root}/purchase-orders`, input, signal, { ...headers, "Idempotency-Key": idempotencyKey }),
+    issuePurchaseOrder: (id: string, note?: string, signal?: AbortSignal) =>
+      apiPost<PurchaseOrder>(`${root}/purchase-orders/${encodeURIComponent(id)}/issue`, { note: note ?? null }, signal, headers),
+    listGoodsReceipts: (signal?: AbortSignal) => apiGet<GoodsReceipt[]>(`${root}/goods-receipts`, signal, headers),
+    createGoodsReceipt: (input: { purchaseOrderId: string; receiptNumber: string; receivedOn: string; lines: { purchaseOrderLineId: string; receivedQuantity: number }[] }, idempotencyKey: string, signal?: AbortSignal) =>
+      apiPost<GoodsReceipt>(`${root}/goods-receipts`, input, signal, { ...headers, "Idempotency-Key": idempotencyKey }),
+  };
+}
