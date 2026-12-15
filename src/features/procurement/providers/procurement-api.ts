@@ -30,6 +30,22 @@ export type GoodsReceipt = {
   receivedAtUtc: string; receivedByIdentityId: string;
   lines: { id: string; purchaseOrderLineId: string; receivedQuantity: number }[];
 };
+export type SupplierInvoiceLine = {
+  id: string; purchaseOrderLineId: string; lineNumber: number; description: string;
+  quantity: number; unitCode: string; unitPrice: number; taxAmount: number; lineSubtotal: number;
+};
+export type SupplierInvoice = {
+  id: string; vendorId: string; vendorName: string | null; purchaseOrderId: string;
+  invoiceNumber: string; invoiceDate: string; dueDate: string; currencyCode: string;
+  statusCode: "DRAFT" | "MATCHED" | "EXCEPTION" | "APPROVED" | "JOURNAL_READY" | "CANCELLED";
+  subtotal: number; taxTotal: number; invoiceTotal: number; createdByIdentityId: string;
+  matchedByIdentityId: string | null; matchedAtUtc: string | null; approvedByIdentityId: string | null;
+  approvedAtUtc: string | null; approvalReason: string | null; version: number; lines: SupplierInvoiceLine[];
+};
+export type CreateSupplierInvoiceInput = {
+  purchaseOrderId: string; invoiceNumber: string; invoiceDate: string; dueDate: string; currencyCode: string;
+  lines: { purchaseOrderLineId: string; description: string; quantity: number; unitCode: string; unitPrice: number; taxAmount: number }[];
+};
 const base = (organizationId: string) => `organizations/${encodeURIComponent(organizationId)}/procurement`;
 
 export function createProcurementApi(context: ProcurementContext) {
@@ -56,6 +72,13 @@ export function createProcurementApi(context: ProcurementContext) {
     issuePurchaseOrder: (id: string, note?: string, signal?: AbortSignal) =>
       apiPost<PurchaseOrder>(`${root}/purchase-orders/${encodeURIComponent(id)}/issue`, { note: note ?? null }, signal, headers),
     listGoodsReceipts: (signal?: AbortSignal) => apiGet<GoodsReceipt[]>(`${root}/goods-receipts`, signal, headers),
+    listSupplierInvoices: (signal?: AbortSignal) => apiGet<SupplierInvoice[]>(`${root}/invoices`, signal, headers),
+    createSupplierInvoice: (input: CreateSupplierInvoiceInput, idempotencyKey: string, signal?: AbortSignal) =>
+      apiPost<SupplierInvoice>(`${root}/invoices`, input, signal, { ...headers, "Idempotency-Key": idempotencyKey }),
+    matchSupplierInvoice: (id: string, signal?: AbortSignal) =>
+      apiPost<{ invoice: SupplierInvoice; hasExceptions: boolean; message: string }>(`${root}/invoices/${encodeURIComponent(id)}/match`, {}, signal, headers),
+    approveSupplierInvoice: (id: string, reason: string, signal?: AbortSignal) =>
+      apiPost<SupplierInvoice>(`${root}/invoices/${encodeURIComponent(id)}/approve`, { reason }, signal, headers),
     createGoodsReceipt: (input: { purchaseOrderId: string; receiptNumber: string; receivedOn: string; lines: { purchaseOrderLineId: string; receivedQuantity: number }[] }, idempotencyKey: string, signal?: AbortSignal) =>
       apiPost<GoodsReceipt>(`${root}/goods-receipts`, input, signal, { ...headers, "Idempotency-Key": idempotencyKey }),
   };
