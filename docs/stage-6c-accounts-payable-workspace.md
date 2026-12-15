@@ -46,7 +46,7 @@ Implemented in the frontend branch:
 Still open:
 - Detailed per-line match comparison and persisted exception reasons/resolution.
 - Multi-line exception correction UI and review/approval audit timeline presentation.
-- Accounting journal hand-off display.
-- Expanded permission, branch-switch, error/retry and concurrent-update tests, plus successful CI on the latest commit.
+- Multi-line journal account mapping and detailed journal hand-off result/audit display.
+- Expanded permission, branch-switch, error/retry and concurrent-update tests; UI for FX exception handling remains out of scope until the approved FX workflow is defined.
 
 This checkpoint is progress, not the Stage 6C exit gate.
