@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   api: { listVendors: vi.fn(), createVendor: vi.fn(), reviewVendor: vi.fn(),
     listRequisitions: vi.fn(), createRequisition: vi.fn(), submitRequisition: vi.fn(),
     reviewRequisition: vi.fn(), listPurchaseOrders: vi.fn(), createPurchaseOrder: vi.fn(),
-    issuePurchaseOrder: vi.fn(), listGoodsReceipts: vi.fn(), createGoodsReceipt: vi.fn(), listSupplierInvoices: vi.fn(), createSupplierInvoice: vi.fn(), matchSupplierInvoice: vi.fn(), approveSupplierInvoice: vi.fn() },
+    issuePurchaseOrder: vi.fn(), listGoodsReceipts: vi.fn(), createGoodsReceipt: vi.fn(), listSupplierInvoices: vi.fn(), createSupplierInvoice: vi.fn(), matchSupplierInvoice: vi.fn(), approveSupplierInvoice: vi.fn(), replaceSupplierInvoiceLines: vi.fn() },
 }));
 vi.mock("../auth/auth-context", () => ({ useAuth: () => mocks.auth }));
 vi.mock("./providers/procurement-api", () => ({ createProcurementApi: () => mocks.api }));
@@ -28,7 +28,7 @@ describe("ProcurementWorkspace", () => {
     mocks.auth.selectedOrganization.permissions = [
       "PROCUREMENT.READ", "PROCUREMENT.MANAGE", "VENDOR.REVIEW", "REQUISITION.CREATE",
       "REQUISITION.SUBMIT", "REQUISITION.REVIEW", "PURCHASE_ORDER.CREATE",
-      "PURCHASE_ORDER.ISSUE", "GOODS_RECEIPT.RECORD",
+      "PURCHASE_ORDER.ISSUE", "GOODS_RECEIPT.RECORD", "SUPPLIER_INVOICE.CAPTURE",
     ];
     mocks.api.listVendors.mockResolvedValue([vendor]);
     mocks.api.listRequisitions.mockResolvedValue([requisition]);
