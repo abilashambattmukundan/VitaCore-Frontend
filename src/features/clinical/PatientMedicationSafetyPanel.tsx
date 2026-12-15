@@ -18,6 +18,7 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
   const canManageAllergies = permissions.includes("ALLERGY.MANAGE");
   const canVerifyAllergies = permissions.includes("ALLERGY.VERIFY");
   const canReconcile = permissions.includes("MEDICATION.RECONCILE");
+  const canReviewReconciliation = permissions.includes("MEDICATION.RECONCILE_REVIEW");
   const [allergies, setAllergies] = useState<AllergyStatement[]>([]);
   const [allergyReviews, setAllergyReviews] = useState<AllergyReconciliation[]>([]);
   const [reconciliations, setReconciliations] = useState<MedicationReconciliation[]>([]);
@@ -140,7 +141,7 @@ export function PatientMedicationSafetyPanel({ organizationId, branchId, patient
         <div className="clinical-encounter-top"><b>{item.sourceCode}</b><span className={"encounter-status " + item.statusCode.toLowerCase().replaceAll("_","-")}>{item.statusCode.replaceAll("_"," ")}</span></div>
         <small>{new Date(item.reconciledAtUtc).toLocaleString()} · version {item.version} · {item.sourceReference ?? "No external reference"}</small>
         <button disabled={busy} onClick={() => setSelectedReconciliationId(item.id)}>View snapshot</button>
-        {item.statusCode === "RECONCILIATION_REQUIRED" && <>
+        {item.statusCode === "RECONCILIATION_REQUIRED" && canReviewReconciliation && <>
           <button disabled={busy} onClick={() => void run(() => api.reviewReconciliation(patientId, item.id, "REVIEWED_NO_CURRENT_MEDICATION"), "Reviewed no current medication decision recorded.")}>Review: no current medication</button>
           <button disabled={busy} onClick={() => void run(() => api.reviewReconciliation(patientId, item.id, "MEDICATIONS_RECORDED"), "Medications recorded decision confirmed.")}>Review: medications recorded</button>
         </>}
