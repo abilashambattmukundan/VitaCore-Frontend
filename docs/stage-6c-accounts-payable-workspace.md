@@ -45,7 +45,7 @@ Implemented in the frontend branch:
 
 Still open:
 - Detailed per-line match comparison and persisted exception reasons/resolution.
-- Review workflow and approval audit timeline presentation.
+- Multi-line exception correction UI and review/approval audit timeline presentation.
 - Accounting journal hand-off display.
 - Expanded permission, branch-switch, error/retry and concurrent-update tests, plus successful CI on the latest commit.
 
