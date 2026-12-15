@@ -46,7 +46,7 @@ Implemented in the frontend branch:
 
 Still open:
 - Detailed per-line match comparison and persisted exception reasons/resolution.
-- Detailed per-line match comparison, persisted exception reasons/resolution, and review/approval audit timeline presentation.
+- Persisted exception history/resolution and review/approval audit timeline presentation; current match responses display line-level exception reasons immediately.
 - Multi-line journal account mapping and detailed journal hand-off result/audit display.
 - Expanded permission, branch-switch, error/retry and concurrent-update tests; UI for FX exception handling remains out of scope until the approved FX workflow is defined.
 
