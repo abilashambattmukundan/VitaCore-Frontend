@@ -33,7 +33,7 @@
 | Insurance | Policy-member directory, masked membership references, coverage utilisation view, claims status overview and routing to billing | Read-only reuse of Billing policy and claim records; no eligibility, benefits, preauthorisation or payer adjudication integration |
 
 | HRMS | Recruitment pipeline, employee lifecycle summary, learning programmes and performance cycles | Fictional HR catalogue; employee profile source is the existing Workforce provider; no recruitment, onboarding, training or performance APIs |
-| Accounts | Branch chart of accounts, fiscal periods, idempotent journal drafts, balanced posting and reasoned reversal journals | Live backend general-ledger foundation; Billing is not auto-posted; trial balance, bank reconciliation, AP/AR automation, tax and statutory reporting remain unconnected |
+| Accounts | Branch chart of accounts, fiscal periods, idempotent journal drafts, balanced posting and reasoned reversal journals | Live backend general-ledger foundation with trial balance; Billing is not auto-posted; bank reconciliation, AP/AR automation, tax and statutory reporting remain unconnected |
 | Procurement | Vendor register, departmental requisitions, purchasing lifecycle and source-workspace links | Fictional procurement catalogue; no RFQ, purchase order, goods receipt or inventory mutation |
 | Management | Executive overview of finance, people, patient flow, beds/admissions and procurement with source-workspace navigation | Read-only aggregation of existing feature providers; no live governed reporting, approval authority or cross-domain writes |
 
@@ -79,7 +79,7 @@ The current repository is a frontend preview, not a live hospital information sy
 12. Payment gateway, insurer eligibility, claims and accounting.
 13. Workforce is connected for staff profiles, shift templates/assignments, manual attendance and leave review; remaining gates are payroll, statutory deductions, attendance devices, advanced roster rules and professional credential verification.
 14. Enterprise HRMS recruitment, employee lifecycle, contracts, onboarding, learning, performance and statutory HR records.
-15. Trial balance and ledger activity reports, bank reconciliation, accounts payable/receivable, billing-to-ledger posting, tax/statutory finance reporting and external ERP integration.
+15. Ledger activity reports, bank reconciliation, accounts payable/receivable, billing-to-ledger posting, tax/statutory finance reporting and external ERP integration.
 16. Procurement vendor due diligence, RFQ, quotation evaluation, purchase approvals, purchase orders, goods receipt and inventory hand-off.
 14. Security monitoring, managed devices, session control and incident response.
 15. Server-side configuration, subscription/licensing and feature entitlements.
