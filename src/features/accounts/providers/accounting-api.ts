@@ -20,6 +20,12 @@ export type JournalEntry = {
   reversalOfJournalId: string | null; reversedByJournalId: string | null; version?: number;
   lines?: JournalLine[];
 };
+export type TrialBalance = {
+  id: string; periodCode: string; startsOn: string; endsOn: string; statusCode: "OPEN" | "CLOSED";
+  debitTotal: number; creditTotal: number; isBalanced: boolean;
+  accounts: { id: string; code: string; name: string; accountTypeCode: string;
+    normalBalanceCode: string; debitTotal: number; creditTotal: number; balance: number }[];
+};
 export type CreateJournalInput = {
   fiscalPeriodId: string; journalNumber: string; journalDate: string; description: string;
   lines: { ledgerAccountId: string; debitAmount: number; creditAmount: number; memo?: string | null }[];
@@ -40,6 +46,8 @@ export function createAccountingApi(context: AccountingContext) {
       apiPost<FiscalPeriod>(`${root}/periods`, input, signal, headers),
     closePeriod: (id: string, reason: string, signal?: AbortSignal) =>
       apiPost<FiscalPeriod>(`${root}/periods/${encodeURIComponent(id)}/close`, { reason }, signal, headers),
+    getTrialBalance: (fiscalPeriodId: string, signal?: AbortSignal) =>
+      apiGet<TrialBalance>(`${root}/reports/trial-balance?fiscalPeriodId=${encodeURIComponent(fiscalPeriodId)}`, signal, headers),
     listJournals: (fiscalPeriodId?: string, signal?: AbortSignal) => {
       const suffix = fiscalPeriodId ? `?fiscalPeriodId=${encodeURIComponent(fiscalPeriodId)}` : "";
       return apiGet<JournalEntry[]>(`${root}/journals${suffix}`, signal, headers);
