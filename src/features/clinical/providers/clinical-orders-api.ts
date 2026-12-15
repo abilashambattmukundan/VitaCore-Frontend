@@ -40,6 +40,15 @@ export type ClinicalOrder = {
   version: number;
 };
 
+export type ClinicalOrderReplacementChain = {
+  selectedOrderId: string;
+  orders: ClinicalOrder[];
+  history: {
+    id: string; fromStatusCode: string; toStatusCode: string; actionCode: string;
+    reason: string | null; orderVersion: number; actorIdentityId: string; occurredAtUtc: string;
+  }[];
+};
+
 export type ClinicalOrderResult = {
   id: string; orderId: string; patientId: string; encounterId: string;
   resultTypeCode: "VALUE" | "REPORT" | "IMAGE_REFERENCE" | "NOTE";
@@ -107,6 +116,9 @@ export function createClinicalOrdersApi(context: ClinicalOrderContext) {
     ),
     create: (input: CreateClinicalOrderInput) => post<ClinicalOrder>(
       base(context.organizationId), input, { "Idempotency-Key": crypto.randomUUID() },
+    ),
+    getReplacementChain: (id: string) => get<ClinicalOrderReplacementChain>(
+      `${base(context.organizationId)}/${encodeURIComponent(id)}/replacement-chain`,
     ),
     replace: (id: string, orderNumber: string, reason: string) =>
       apiPost<ClinicalOrder>(
