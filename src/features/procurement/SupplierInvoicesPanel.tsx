@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, FilePlus2, RefreshCw, ShieldAlert } from "lucide-react";
 import { useAuth } from "../auth/auth-context";
 import { createProcurementApi, type PurchaseOrder, type SupplierInvoice } from "./providers/procurement-api";
+import { SupplierInvoiceJournalModal } from "./SupplierInvoiceJournalModal";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const idempotencyKey = () => globalThis.crypto?.randomUUID?.() ?? `invoice-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -17,6 +18,7 @@ export function SupplierInvoicesPanel() {
   const canCapture = permissions.includes("SUPPLIER_INVOICE.CAPTURE");
   const canMatch = permissions.includes("SUPPLIER_INVOICE.MATCH");
   const canApprove = permissions.includes("SUPPLIER_INVOICE.APPROVE") && permissions.includes("PROCUREMENT.READ");
+  const canJournal = permissions.includes("SUPPLIER_INVOICE.JOURNAL_HANDOFF") && permissions.includes("JOURNAL.CREATE") && permissions.includes("ACCOUNT.READ");
   const api = useMemo(() => organizationId && branchId ? createProcurementApi({ organizationId, branchId }) : null, [organizationId, branchId]);
   const [invoices, setInvoices] = useState<SupplierInvoice[]>([]);
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
@@ -26,6 +28,7 @@ export function SupplierInvoicesPanel() {
   const [notice, setNotice] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
+  const [journalTarget, setJournalTarget] = useState<SupplierInvoice | null>(null);
   const [orderId, setOrderId] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [invoiceDate, setInvoiceDate] = useState(today());
@@ -109,10 +112,13 @@ export function SupplierInvoicesPanel() {
           } catch (cause) { setError(cause instanceof Error ? cause.message : "Invoice matching failed."); }
           finally { setBusy(false); }
         })()}>Run match</button>}
+        {invoice.statusCode === "APPROVED" && canJournal && <button disabled={busy} onClick={() => setJournalTarget(invoice)}>Create journal</button>}
+        {invoice.statusCode === "JOURNAL_READY" && invoice.journalEntryId && <span className="enterprise-state">Journal {invoice.journalEntryId.slice(0,8)}</span>}
         {invoice.statusCode === "MATCHED" && canApprove && invoice.createdByIdentityId !== identityId && invoice.matchedByIdentityId !== identityId && <><input aria-label={"Approval reason " + invoice.id} placeholder="Approval reason" value={approvalReasons[invoice.id] ?? ""} onChange={e => setApprovalReasons(x => ({ ...x, [invoice.id]: e.target.value }))}/><button disabled={busy || !approvalReasons[invoice.id]?.trim()} onClick={() => void run(() => api!.approveSupplierInvoice(invoice.id, approvalReasons[invoice.id].trim()), "Invoice approved for accounting handoff.")}>Approve</button></>}
       </div></td></tr>)}
     </tbody></table>{!invoices.length && <p className="enterprise-empty">No supplier invoices have been captured for this branch.</p>}</div>}
     <p className="enterprise-note">A match exception remains blocked from approval. Exception-resolution controls and journal handoff are not yet enabled in this workspace.</p>
+    {journalTarget && <SupplierInvoiceJournalModal invoice={journalTarget} onClose={() => setJournalTarget(null)} onCreated={() => { setJournalTarget(null); void load(); setNotice("Balanced draft journal created and linked. Posting remains a separate permissioned action."); }}/ >}
     {showForm && <div className="enterprise-backdrop"><section className="enterprise-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-form-title"><header><div><span className="enterprise-kicker">SUPPLIER INVOICE</span><h2 id="invoice-form-title">{editingInvoiceId ? "Revise invoice" : "Capture invoice"}</h2></div><button onClick={() => setShowForm(false)}>×</button></header>
       <label>Issued purchase order<select value={orderId} onChange={e => { const order = openOrders.find(x => x.id === e.target.value); setOrderId(e.target.value); setLineId(order?.lines[0]?.id ?? ""); }}>{openOrders.map(order => <option key={order.id} value={order.id}>{order.purchaseOrderNumber} · {order.vendorName}</option>)}</select></label>
       <label>Purchase order line<select value={lineId} onChange={e => setLineId(e.target.value)}>{selectedOrder?.lines.map(line => <option key={line.id} value={line.id}>{line.itemDescription} · ordered {line.orderedQuantity} {line.unitCode}</option>)}</select></label>
