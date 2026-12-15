@@ -3,7 +3,7 @@ import { AlertTriangle, Check, Clock3, Plus, RefreshCw, Search, ShieldCheck, Use
 import { useAuth } from "../auth/auth-context";
 import {
   createWorkforceApi, type AttendanceRecord, type ShiftAssignment, type ShiftTemplate,
-  type WorkforceLeaveRequest, type WorkforceStaff,
+  type WorkforceLeaveRequest, type WorkforceOrganizationUser, type WorkforceStaff,
 } from "./providers/workforce-provider";
 
 type Tab = "People" | "Attendance" | "Shifts" | "Leave";
