@@ -4,7 +4,7 @@ export type ProcurementContext = { organizationId: string; branchId: string };
 export type ProcurementVendor = {
   id: string; vendorCode: string; legalName: string; categoryCode: string;
   contactName: string | null; email: string | null; phone: string | null;
-  statusCode: "UNDER_REVIEW" | "ACTIVE" | "BLOCKED"; reviewReason: string | null; reviewedAtUtc: string | null;
+  statusCode: "UNDER_REVIEW" | "ACTIVE" | "BLOCKED"; reviewReason: string | null; reviewedAtUtc: string | null; version?: number;
 };
 export type RequisitionLine = {
   id: string; lineNumber: number; itemDescription: string; quantity: number;
