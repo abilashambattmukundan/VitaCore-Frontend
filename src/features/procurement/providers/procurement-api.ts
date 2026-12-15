@@ -40,7 +40,11 @@ export type SupplierInvoice = {
   statusCode: "DRAFT" | "MATCHED" | "EXCEPTION" | "APPROVED" | "JOURNAL_READY" | "CANCELLED";
   subtotal: number; taxTotal: number; invoiceTotal: number; createdByIdentityId: string;
   matchedByIdentityId: string | null; matchedAtUtc: string | null; approvedByIdentityId: string | null;
-  approvedAtUtc: string | null; approvalReason: string | null; version: number; lines: SupplierInvoiceLine[];
+  approvedAtUtc: string | null; approvalReason: string | null; journalEntryId: string | null; version: number; lines: SupplierInvoiceLine[];
+};
+export type CreateSupplierInvoiceJournalInput = {
+  fiscalPeriodId: string; journalNumber: string; journalDate: string; payableLedgerAccountId: string;
+  lines: { invoiceLineId: string; debitLedgerAccountId: string; taxLedgerAccountId?: string | null }[];
 };
 export type CreateSupplierInvoiceInput = {
   purchaseOrderId: string; invoiceNumber: string; invoiceDate: string; dueDate: string; currencyCode: string;
@@ -79,6 +83,10 @@ export function createProcurementApi(context: ProcurementContext) {
       apiPut<SupplierInvoice>(`${root}/invoices/${encodeURIComponent(id)}/lines`, input, signal, headers),
     matchSupplierInvoice: (id: string, signal?: AbortSignal) =>
       apiPost<{ invoice: SupplierInvoice; hasExceptions: boolean; message: string }>(`${root}/invoices/${encodeURIComponent(id)}/match`, {}, signal, headers),
+    createSupplierInvoiceJournal: (id: string, input: CreateSupplierInvoiceJournalInput, idempotencyKey: string, signal?: AbortSignal) =>
+      apiPost<{ id: string; journalNumber: string; journalDate: string; statusCode: string; fiscalPeriodId: string; invoiceId: string }>(
+        `${root}/invoices/${encodeURIComponent(id)}/journal`, input, signal,
+        { ...headers, "Idempotency-Key": idempotencyKey }),
     approveSupplierInvoice: (id: string, reason: string, signal?: AbortSignal) =>
       apiPost<SupplierInvoice>(`${root}/invoices/${encodeURIComponent(id)}/approve`, { reason }, signal, headers),
     createGoodsReceipt: (input: { purchaseOrderId: string; receiptNumber: string; receivedOn: string; lines: { purchaseOrderLineId: string; receivedQuantity: number }[] }, idempotencyKey: string, signal?: AbortSignal) =>
