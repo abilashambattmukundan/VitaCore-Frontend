@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from "../../../app/api/api-client";
+import { apiGet, apiPost, apiPut } from "../../../app/api/api-client";
 
 export type ProcurementContext = { organizationId: string; branchId: string };
 export type ProcurementVendor = {
@@ -75,6 +75,8 @@ export function createProcurementApi(context: ProcurementContext) {
     listSupplierInvoices: (signal?: AbortSignal) => apiGet<SupplierInvoice[]>(`${root}/invoices`, signal, headers),
     createSupplierInvoice: (input: CreateSupplierInvoiceInput, idempotencyKey: string, signal?: AbortSignal) =>
       apiPost<SupplierInvoice>(`${root}/invoices`, input, signal, { ...headers, "Idempotency-Key": idempotencyKey }),
+    replaceSupplierInvoiceLines: (id: string, input: { lines: CreateSupplierInvoiceInput["lines"] }, signal?: AbortSignal) =>
+      apiPut<SupplierInvoice>(`${root}/invoices/${encodeURIComponent(id)}/lines`, input, signal, headers),
     matchSupplierInvoice: (id: string, signal?: AbortSignal) =>
       apiPost<{ invoice: SupplierInvoice; hasExceptions: boolean; message: string }>(`${root}/invoices/${encodeURIComponent(id)}/match`, {}, signal, headers),
     approveSupplierInvoice: (id: string, reason: string, signal?: AbortSignal) =>
