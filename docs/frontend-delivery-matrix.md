@@ -10,17 +10,17 @@
 | Patient Portal | Family profile switching, appointment request preview, health-record catalogue preview, insurance and consent preference preview, local message drafts | No patient self-service authentication, booking, secure messaging or clinical document delivery; preview actions are explicitly labelled and not presented as submitted clinical transactions |
 | Appointments | Doctor discovery, specialty and visit-mode filters, family-member selection and appointment request preview | Local request state; no slot reservation or clinic notification; backend scheduling contract is not available |
 | Doctor workspace | Clinician daily overview, schedule search, visit-state preview, workload summary, review queue and navigation to clinical encounters | Fictional clinician/schedule/task data; local changes only; no live scheduling or task system |
-| Clinical | Encounter list, patient context, observations, allergies/history, note and diagnosis drafts, treatment plan and follow-up | Local fictional encounters; no EHR, clinical orders, signature or prescribing service |
+| Clinical | Branch-scoped encounters, observations, notes, diagnoses, allergy statements, medication reconciliation, clinical orders, department queues, result capture/amendment/entry-in-error and receipt acknowledgement | Live backend APIs for implemented workflows; governed medication safety, verified prescriber privilege, consistent consent-purpose enforcement and external EHR/LIS/PACS remain blocked or unconnected |
 | Nursing & care team | Patient assignments, care tasks, observation entry, handover and escalation review | Browser-local preview; no monitoring or clinical alerting |
 | Patient Safety & Quality | Incident register, severity and review workflow, quality indicators and safety-round checklist | Local preview; no emergency response, statutory reporting or clinical incident system |
-| Smart queue | Check-in, token creation, priority, wait estimates, queue status transitions, department board and call history | Browser-local preview; no kiosk, public display or notification integration |
-| Admission & beds | Ward inventory, admission, bed transfer, discharge pending and cleaning workflow | Browser-local placement state |
+| Smart queue | Check-in, idempotent token creation, priority triage, pause/resume, call-next, consultation lifecycle and event history | Live branch-scoped backend APIs; kiosk provisioning, public token display, appointment check-in and SMS/push remain unconnected |
+| Admission & beds | Ward and bed inventory, admission, transfer, discharge request/confirmation and housekeeping release | Live branch-scoped backend APIs with idempotency, optimistic concurrency and immutable events; hospital-system integration remains unconnected |
 | Laboratory | Test catalogue, order worklist, specimen workflow, result draft and local verification; dedicated regression coverage | No analyser, LIS or EHR integration |
 | Radiology | Imaging requests, modality schedule, study states, report drafts and verification preview; dedicated regression coverage | No PACS, DICOM or modality integration |
 | Pharmacy | Formulary, batch inventory, expiry/reorder watch, medication request review and stock ledger preview; dedicated regression coverage | No prescription validation, dispensing or live inventory |
 | Medical records | Longitudinal timeline, document metadata, consent grant/revoke preview, version history and access event history | No secure file storage, server consent enforcement or immutable audit |
 | Billing & insurance | Invoice estimates, local payments/refunds, individual/family policy views, claim lifecycle and reporting | No payment gateway, insurer or accounting integration |
-| Workforce | Staff directory, shifts, attendance, leave review, salary estimates and credential watchlist | No identity provisioning, biometric, payroll or licence validation |
+| Workforce | Branch staff profiles linked to existing organization identities, shift templates/assignments, manual attendance check-in/out and reasoned leave review | Live branch-scoped backend APIs; attendance is explicitly manual, not biometric/device verified; payroll, statutory calculation and professional credential verification are not connected |
 | Configuration Studio | Organisation type, specialties, modules, branches, departments and configuration review | Local configuration draft; no tenant API or licensing enforcement |
 | Sentinel Security | Role coverage, access policy drafts, device state, event review and CSV export | Local security preview; no identity provider, device management or backend enforcement |
 | Care Intelligence | Aggregate operational signals, data-quality indicators, model registry and governance checklist | Fictional analytics; no live model inference or clinical decision support |
@@ -45,12 +45,12 @@
 - Hospital Operations aggregates the existing queue, admission/bed and workforce sample catalogues through `src/features/operations/providers/operations-overview-provider.ts`; it does not own their transactions.
 - Diagnostics aggregates Laboratory and Radiology providers read-only through `src/features/diagnostics/providers/diagnostics-provider.ts`; it does not own diagnostic orders, results, imaging or reports.
 - Insurance reuses the Billing provider through `src/features/insurance/providers/insurance-provider.ts`; Billing remains the owner of invoices, policy and claim records.
-- HRMS reuses Workforce employee profiles read-only; HRMS owns talent acquisition, learning and performance previews while Workforce owns attendance, rosters and leave.
+- HRMS uses isolated demo workforce fixtures for its recruitment, learning and performance preview; it does not claim to consume live Workforce staff records. Workforce owns live staff profiles, attendance, rosters and leave.
 - Accounts derives patient receivables read-only from Billing; Accounts does not duplicate patient invoices or payment capture.
 - Procurement owns sourcing and purchase requests; Pharmacy/Inventory remain the stock and batch owners.
 - Management aggregates existing feature providers read-only and routes users to source workspaces; it owns no cross-domain transactions.
 - The dashboard uses `src/app/providers/dashboard-provider.ts`.
-- This keeps UI imports independent from the demo catalogue location. The patient registry provider now uses the central API client with authenticated organization/branch context, asynchronous loading/error states and backend-enforced authorization; other feature facades remain preview snapshots.
+- This keeps UI imports independent from the demo catalogue location. Patient registry, clinical, ADT/bed management, patient-flow queue and Workforce providers use the central API client with authenticated organization/branch context and backend-enforced authorization. Other feature facades remain preview snapshots.
 - Configuration metadata remains in the Configuration Studio feature catalogue.
 - A central fetch-based JSON client at `src/app/api/api-client.ts` normalizes errors, supports abort signals and multipart bodies, attaches the Entra API bearer token and verified organization/branch context. Patient registry and organization identity workspaces are connected; other domain endpoints remain pending their own contracts.
 
@@ -77,7 +77,7 @@ The current repository is a frontend preview, not a live hospital information sy
 11. Insurer eligibility, benefits, policy verification, preauthorisation, claims submission, document exchange and adjudication.
 11. Secure document storage, retention, version control and immutable audit.
 12. Payment gateway, insurer eligibility, claims and accounting.
-13. Workforce identity, attendance devices, payroll and credential validation.
+13. Workforce is connected for staff profiles, shift templates/assignments, manual attendance and leave review; remaining gates are payroll, statutory deductions, attendance devices, advanced roster rules and professional credential verification.
 14. Enterprise HRMS recruitment, employee lifecycle, contracts, onboarding, learning, performance and statutory HR records.
 15. General ledger, chart of accounts, journal posting, bank reconciliation, accounts payable/receivable, period close and statutory finance reporting.
 16. Procurement vendor due diligence, RFQ, quotation evaluation, purchase approvals, purchase orders, goods receipt and inventory hand-off.
