@@ -20,7 +20,7 @@
 
 ## Remaining
 
-- Full replacement-chain navigation and cross-order audit timeline.
+- Complete replacement-chain navigation and cross-order audit timeline are now connected to the audited backend endpoint. The UI displays the original order, every replacement, status events, actors, timestamps and reasons.
 - Replacement after completion through governed new-order workflows, not direct mutation.
 - Specialty-specific replacement validation and medication safety re-assessment.
 - Full E2E tests for permission, concurrency and idempotency cases.
