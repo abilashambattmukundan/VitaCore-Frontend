@@ -1,75 +1,157 @@
-import {useMemo,useState} from "react";
-import {AlertTriangle,Check,Clock3,Plus,Search,ShieldCheck,Users,X} from "lucide-react";
-import {initialAttendance,initialLeaveRequests,initialShifts,initialStaff,type AttendanceStatus,type LeaveRequest,type LeaveStatus,type StaffMember} from "./providers/workforce-provider";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Check, Clock3, Plus, RefreshCw, Search, ShieldCheck, Users, X } from "lucide-react";
+import { useAuth } from "../auth/auth-context";
+import {
+  createWorkforceApi, type AttendanceRecord, type ShiftAssignment, type ShiftTemplate,
+  type WorkforceLeaveRequest, type WorkforceOrganizationUser, type WorkforceStaff,
+} from "./providers/workforce-provider";
 
-type Tab="People"|"Attendance"|"Shifts"|"Leave"|"Payroll"|"Credentials";
-const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
-const today="2026-12-14";
-export function WorkforceWorkspace(){
- const [tab,setTab]=useState<Tab>("People");
- const [staff,setStaff]=useState(initialStaff);
- const [attendance,setAttendance]=useState(initialAttendance);
- const [leave,setLeave]=useState(initialLeaveRequests);
- const [shifts,setShifts]=useState(initialShifts);
- const [query,setQuery]=useState("");
- const [department,setDepartment]=useState("All departments");
- const [notice,setNotice]=useState("");
- const [staffDialog,setStaffDialog]=useState(false);
- const [leaveDialog,setLeaveDialog]=useState(false);
- const [shiftDialog,setShiftDialog]=useState(false);
- const [selectedStaff,setSelectedStaff]=useState<StaffMember|null>(null);
- const [name,setName]=useState("");
- const [role,setRole]=useState("Staff nurse");
- const [dept,setDept]=useState("Nursing");
- const [branch,setBranch]=useState("Northstar · Calicut");
- const [type,setType]=useState<StaffMember["employmentType"]>("Full-time");
- const [salary,setSalary]=useState("35000");
- const [staffShift,setStaffShift]=useState("SH-DAY");
- const [leaveStaff,setLeaveStaff]=useState("EMP-1002");
- const [leaveType,setLeaveType]=useState<LeaveRequest["type"]>("Annual");
- const [leaveFrom,setLeaveFrom]=useState("2026-12-22");
- const [leaveTo,setLeaveTo]=useState("2026-12-22");
- const [leaveReason,setLeaveReason]=useState("");
- const [shiftName,setShiftName]=useState("");
- const [shiftStart,setShiftStart]=useState("08:00");
- const [shiftEnd,setShiftEnd]=useState("16:00");
- const [payPeriod,setPayPeriod]=useState("December 2026");
- const [payAdjustments,setPayAdjustments]=useState<Record<string,string>>({});
- const [attendanceFilter,setAttendanceFilter]=useState("All statuses");
- const [leaveFilter,setLeaveFilter]=useState("All statuses");
- const departments=useMemo(()=>["All departments",...Array.from(new Set(staff.map(s=>s.department))).sort()],[staff]);
- const filteredStaff=staff.filter(s=>(department==="All departments"||s.department===department)&&(s.name+" "+s.id+" "+s.role+" "+s.department+" "+s.branch).toLowerCase().includes(query.toLowerCase()));
- const filteredAttendance=attendance.filter(a=>(attendanceFilter==="All statuses"||a.status===attendanceFilter)&&(a.staffName+" "+a.staffId).toLowerCase().includes(query.toLowerCase()));
- const filteredLeave=leave.filter(l=>(leaveFilter==="All statuses"||l.status===leaveFilter)&&(l.staffName+" "+l.id+" "+l.type).toLowerCase().includes(query.toLowerCase()));
- const activeCount=staff.filter(s=>s.status==="Active").length;
- const presentCount=attendance.filter(a=>a.status==="Present"||a.status==="Late").length;
- const pendingLeave=leave.filter(l=>l.status==="Pending").length;
- const expiring=staff.filter(s=>s.status==="Active"&&new Date(s.credentialExpiry+"T00:00:00")<=new Date("2027-03-14T00:00:00"));
- const payroll=staff.filter(s=>s.status!=="Inactive").reduce((sum,s)=>sum+s.monthlySalary,0);
- const getShift=(id:string)=>shifts.find(s=>s.id===id);
- const markAttendance=(entry:typeof attendance[number],status:AttendanceStatus)=>{setAttendance(current=>current.map(a=>a.id===entry.id?{...a,status,checkIn:status==="Present"||status==="Late"?(a.checkIn||new Date().toTimeString().slice(0,5)):a.checkIn}:a));setNotice("Attendance changed in this browser preview. No biometric, device or payroll system was updated.");};
- const addStaff=()=>{if(!name.trim()||!Number.isFinite(Number(salary))||Number(salary)<=0)return;const member:StaffMember={id:"EMP-"+Date.now().toString().slice(-6),name:name.trim(),initials:name.trim().split(/\s+/).map(part=>part[0]).join("").slice(0,2).toUpperCase(),role,department:dept,branch,email:"",phone:"",employmentType:type,joinedOn:today,status:"Active",monthlySalary:Number(salary),shiftId:staffShift,credentialExpiry:"2027-12-31"};setStaff(current=>[member,...current]);setStaffDialog(false);setName("");setNotice("Staff profile added to the local preview only. No employee account or HR record was created.");};
- const addLeave=()=>{const member=staff.find(s=>s.id===leaveStaff);const from=new Date(leaveFrom+"T00:00:00"),to=new Date(leaveTo+"T00:00:00");if(!member||!leaveReason.trim()||Number.isNaN(from.getTime())||to<from)return;const days=Math.round((to.getTime()-from.getTime())/86400000)+1;setLeave(current=>[{id:"LEV-"+Date.now().toString().slice(-6),staffId:member.id,staffName:member.name,type:leaveType,from:leaveFrom,to:leaveTo,days,reason:leaveReason.trim(),status:"Pending"},...current]);setLeaveDialog(false);setNotice("Leave request added locally and marked pending. No employee or roster notification was sent.");};
- const reviewLeave=(id:string,status:LeaveStatus)=>{setLeave(current=>current.map(l=>l.id===id?{...l,status}:l));setNotice("Leave decision changed in the local preview only.");};
- const addShift=()=>{if(!shiftName.trim()||shiftStart===shiftEnd)return;setShifts(current=>[...current,{id:"SH-"+Date.now().toString().slice(-5),name:shiftName.trim(),start:shiftStart,end:shiftEnd,department:"Custom"}]);setShiftDialog(false);setShiftName("");setNotice("Shift template added locally. No roster or staff assignment was changed.");};
- const adjust=(id:string,value:string)=>setPayAdjustments(current=>({...current,[id]:value}));
- const staffPayroll=staff.filter(s=>s.status!=="Inactive").map(s=>({staff:s,adjustment:Number(payAdjustments[s.id]||0),gross:s.monthlySalary+Number(payAdjustments[s.id]||0)}));
- const attendanceRate=attendance.length?Math.round(presentCount/attendance.length*100):0;
- return <div className="workforce-workspace">
-  <section className="wf-hero"><div><span className="wf-eyebrow"><i/> PEOPLE OPERATIONS · WORKFORCE</span><h1>People make<br/><em>care happen.</em></h1><p>Bring your people, schedules, attendance and workforce administration together across departments and branches.</p></div><aside><Users size={26}/><b>Workforce overview</b><small>Illustrative staff records</small><button onClick={()=>setStaffDialog(true)}><Plus size={15}/> Add staff member</button></aside></section>
-  <div className="wf-safety"><AlertTriangle size={17}/><span><b>Workforce preview only.</b> All staff profiles, attendance, salaries, leave and credentials are fictional. This workspace does not create employee accounts, collect biometric attendance, run payroll, approve statutory filings or validate professional licences.</span></div>
-  <section className="wf-metrics"><article><span>Active staff</span><b>{activeCount}</b><small>Across sample departments</small></article><article><span>Attendance today</span><b>{attendanceRate}%</b><small>{presentCount} present or late of {attendance.length} entries</small></article><article><span>Pending leave</span><b>{pendingLeave}</b><small>Awaiting local review</small></article><article><span>Credential watch</span><b>{expiring.length}</b><small>Expiring within 90 days</small></article><article><span>Monthly payroll estimate</span><b>{money(payroll)}</b><small>Gross sample salary base</small></article></section>
-  <nav className="wf-tabs">{(["People","Attendance","Shifts","Leave","Payroll","Credentials"] as Tab[]).map(t=><button key={t} className={tab===t?"active":""} onClick={()=>{setTab(t);setNotice("");}}>{t}</button>)}</nav>
-  {notice&&<div className="wf-notice"><Check size={15}/><span>{notice}</span><button onClick={()=>setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
-  {tab==="People"&&<section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">EMPLOYEE DIRECTORY</span><h2>People & profiles</h2><p>Staff identity, role, employment type, department and assigned branch.</p></div><button className="wf-primary" onClick={()=>setStaffDialog(true)}><Plus size={14}/> Add staff</button></div><div className="wf-toolbar"><label><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search name, ID, role or branch"/></label><select value={department} onChange={e=>setDepartment(e.target.value)}>{departments.map(d=><option key={d}>{d}</option>)}</select></div><div className="wf-people-grid">{filteredStaff.map(s=><article key={s.id}><div className="wf-person-top"><span className="wf-avatar">{s.initials}</span><span className={"wf-status "+s.status.toLowerCase().replace(" ","-")}>{s.status}</span></div><h3>{s.name}</h3><p>{s.role}</p><div className="wf-person-details"><span>{s.department}</span><span>{s.branch}</span><span>{s.employmentType} · {s.id}</span></div><footer><span>Shift · {getShift(s.shiftId)?.name||"Unassigned"}</span><button onClick={()=>setSelectedStaff(s)}>View profile</button></footer></article>)}</div>{filteredStaff.length===0&&<p className="wf-empty">No staff members match your search.</p>}</section>}
-  {tab==="Attendance"&&<section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">TIME & ATTENDANCE</span><h2>Daily attendance</h2><p>{today} · Sample register; check-in/out events are not device verified.</p></div><select value={attendanceFilter} onChange={e=>setAttendanceFilter(e.target.value)}><option>All statuses</option>{(["Present","Late","Absent","On leave"] as AttendanceStatus[]).map(s=><option key={s}>{s}</option>)}</select></div><div className="wf-attendance-list">{filteredAttendance.map(a=><article key={a.id}><span className="wf-avatar">{a.staffName.split(" ").map(p=>p[0]).slice(0,2).join("")}</span><div><b>{a.staffName}</b><small>{a.staffId} · {getShift(a.shiftId)?.name}</small></div><div className="wf-time"><Clock3 size={14}/>{a.checkIn||"—"}<small>Check-in</small></div><span className={"wf-status "+a.status.toLowerCase().replace(" ","-")}>{a.status}</span><select aria-label={"Set attendance for "+a.staffName} value={a.status} onChange={e=>markAttendance(a,e.target.value as AttendanceStatus)}>{(["Present","Late","Absent","On leave"] as AttendanceStatus[]).map(s=><option key={s}>{s}</option>)}</select></article>)}</div></section>}
-  {tab==="Shifts"&&<section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">ROSTER TEMPLATES</span><h2>Shift patterns</h2><p>Reusable shift windows with department context.</p></div><button className="wf-primary" onClick={()=>setShiftDialog(true)}><Plus size={14}/> Add shift</button></div><div className="wf-shift-grid">{shifts.map(s=><article key={s.id}><div><Clock3 size={18}/><span>{s.id}</span></div><h3>{s.name}</h3><b>{s.start} — {s.end}</b><small>{s.department}</small><footer>{staff.filter(m=>m.shiftId===s.id&&m.status==="Active").length} active staff assigned</footer></article>)}</div><p className="wf-muted">Shift templates are illustrative. Rotation, overtime, night differentials, public-holiday rules and branch-specific rostering require backend policy configuration.</p></section>}
-  {tab==="Leave"&&<section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">TIME OFF MANAGEMENT</span><h2>Leave requests</h2><p>Review leave types, dates, duration and request status.</p></div><button className="wf-primary" onClick={()=>setLeaveDialog(true)}><Plus size={14}/> New request</button></div><div className="wf-toolbar"><label><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search staff or request"/></label><select value={leaveFilter} onChange={e=>setLeaveFilter(e.target.value)}><option>All statuses</option>{(["Pending","Approved","Rejected"] as LeaveStatus[]).map(s=><option key={s}>{s}</option>)}</select></div><div className="wf-leave-list">{filteredLeave.map(l=><article key={l.id}><div><b>{l.staffName}</b><small>{l.id} · {l.type} · {l.days} day(s)</small></div><div><b>{l.from} — {l.to}</b><small>{l.reason}</small></div><span className={"wf-status "+l.status.toLowerCase()}>{l.status}</span><select value={l.status} aria-label={"Review "+l.id} onChange={e=>reviewLeave(l.id,e.target.value as LeaveStatus)}><option>Pending</option><option>Approved</option><option>Rejected</option></select></article>)}</div></section>}
-  {tab==="Payroll"&&<section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">PAYROLL PREVIEW</span><h2>Salary register</h2><p>Gross monthly salary estimates with editable one-time adjustments.</p></div><select value={payPeriod} onChange={e=>setPayPeriod(e.target.value)}><option>December 2026</option><option>November 2026</option><option>October 2026</option></select></div><div className="wf-payroll-summary"><div><span>Base salary total</span><b>{money(payroll)}</b></div><div><span>Adjusted gross</span><b>{money(staffPayroll.reduce((sum,p)=>sum+p.gross,0))}</b></div><div><span>Employees in preview</span><b>{staffPayroll.length}</b></div></div><div className="wf-payroll-table-wrap"><table className="wf-table"><thead><tr><th>Employee</th><th>Department</th><th>Base salary</th><th>Adjustment (+/-)</th><th>Gross estimate</th></tr></thead><tbody>{staffPayroll.map(p=><tr key={p.staff.id}><td><b>{p.staff.name}</b><small>{p.staff.id}</small></td><td>{p.staff.department}</td><td>{money(p.staff.monthlySalary)}</td><td><input type="number" value={payAdjustments[p.staff.id]||"0"} onChange={e=>adjust(p.staff.id,e.target.value)}/></td><td><b>{money(p.gross)}</b></td></tr>)}</tbody></table></div><div className="wf-payroll-warning">This is not a payslip or net-pay calculation. No deductions, tax, PF, ESI, overtime, statutory benefits, bank disbursement or payroll filing are calculated.</div></section>}
-  {tab==="Credentials"&&<section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">PROFESSIONAL COMPLIANCE</span><h2>Credential watchlist</h2><p>Track sample professional credential expiry dates for follow-up.</p></div><ShieldCheck size={23}/></div><div className="wf-credential-list">{staff.filter(s=>s.status!=="Inactive").sort((a,b)=>a.credentialExpiry.localeCompare(b.credentialExpiry)).map(s=>{const days=Math.ceil((new Date(s.credentialExpiry+"T00:00:00").getTime()-new Date(today+"T00:00:00").getTime())/86400000);return <article key={s.id}><span className="wf-avatar">{s.initials}</span><div><b>{s.name}</b><small>{s.role} · {s.department}</small></div><div><b>{s.credentialExpiry}</b><small>{days<0?"Date passed":days+" days remaining"}</small></div><span className={days<=30?"wf-credential-risk":days<=90?"wf-credential-soon":"wf-credential-ok"}>{days<=30?"Urgent":days<=90?"Due soon":"In date"}</span></article>})}</div><p className="wf-muted">Dates are fictional tracking reminders, not evidence of licence validity. Verify credentials with the issuing authority before granting clinical privileges.</p></section>}
-  {staffDialog&&<div className="wf-backdrop"><section className="wf-modal" role="dialog" aria-modal="true" aria-labelledby="wf-staff-title"><div className="wf-modal-head"><div><span className="wf-kicker">EMPLOYEE DIRECTORY</span><h2 id="wf-staff-title">Add staff member</h2><p>Creates a local profile preview only.</p></div><button onClick={()=>setStaffDialog(false)} aria-label="Close"><X size={17}/></button></div><label>Full name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Employee name"/></label><label>Role / designation<input value={role} onChange={e=>setRole(e.target.value)}/></label><div className="wf-form-grid"><label>Department<select value={dept} onChange={e=>setDept(e.target.value)}>{["Nursing","General medicine","Radiology","Laboratory","Pharmacy","Administration","Facilities","Dental","Dermatology","Veterinary"].map(d=><option key={d}>{d}</option>)}</select></label><label>Branch<input value={branch} onChange={e=>setBranch(e.target.value)}/></label><label>Employment type<select value={type} onChange={e=>setType(e.target.value as StaffMember["employmentType"])}><option>Full-time</option><option>Part-time</option><option>Contract</option></select></label><label>Monthly salary (₹)<input type="number" min="1" value={salary} onChange={e=>setSalary(e.target.value)}/></label><label>Shift<select value={staffShift} onChange={e=>setStaffShift(e.target.value)}>{shifts.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div><div className="wf-modal-actions"><button onClick={()=>setStaffDialog(false)}>Cancel</button><button className="wf-primary" disabled={!name.trim()||Number(salary)<=0} onClick={addStaff}>Add to preview</button></div></section></div>}
-  {leaveDialog&&<div className="wf-backdrop"><section className="wf-modal" role="dialog" aria-modal="true" aria-labelledby="wf-leave-title"><div className="wf-modal-head"><div><span className="wf-kicker">TIME OFF MANAGEMENT</span><h2 id="wf-leave-title">New leave request</h2><p>Submitted request remains pending in this preview.</p></div><button onClick={()=>setLeaveDialog(false)} aria-label="Close"><X size={17}/></button></div><label>Staff member<select value={leaveStaff} onChange={e=>setLeaveStaff(e.target.value)}>{staff.filter(s=>s.status==="Active").map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Leave type<select value={leaveType} onChange={e=>setLeaveType(e.target.value as LeaveRequest["type"])}>{["Annual","Sick","Personal","Maternity/Paternity","Compensatory"].map(t=><option key={t}>{t}</option>)}</select></label><div className="wf-form-grid"><label>From<input type="date" value={leaveFrom} onChange={e=>setLeaveFrom(e.target.value)}/></label><label>To<input type="date" min={leaveFrom} value={leaveTo} onChange={e=>setLeaveTo(e.target.value)}/></label></div><label>Reason<input value={leaveReason} onChange={e=>setLeaveReason(e.target.value)} placeholder="Brief non-sensitive reason"/></label><div className="wf-modal-actions"><button onClick={()=>setLeaveDialog(false)}>Cancel</button><button className="wf-primary" disabled={!leaveReason.trim()||leaveTo<leaveFrom} onClick={addLeave}>Submit locally</button></div></section></div>}
-  {shiftDialog&&<div className="wf-backdrop"><section className="wf-modal" role="dialog" aria-modal="true" aria-labelledby="wf-shift-title"><div className="wf-modal-head"><div><span className="wf-kicker">ROSTER TEMPLATES</span><h2 id="wf-shift-title">Add shift pattern</h2></div><button onClick={()=>setShiftDialog(false)} aria-label="Close"><X size={17}/></button></div><label>Shift name<input value={shiftName} onChange={e=>setShiftName(e.target.value)}/></label><div className="wf-form-grid"><label>Start time<input type="time" value={shiftStart} onChange={e=>setShiftStart(e.target.value)}/></label><label>End time<input type="time" value={shiftEnd} onChange={e=>setShiftEnd(e.target.value)}/></label></div><div className="wf-modal-actions"><button onClick={()=>setShiftDialog(false)}>Cancel</button><button className="wf-primary" disabled={!shiftName.trim()||shiftStart===shiftEnd} onClick={addShift}>Add shift</button></div></section></div>}
-  {selectedStaff&&<div className="wf-backdrop"><section className="wf-modal" role="dialog" aria-modal="true" aria-labelledby="wf-profile-title"><div className="wf-modal-head"><div><span className="wf-kicker">STAFF PROFILE</span><h2 id="wf-profile-title">{selectedStaff.name}</h2><p>{selectedStaff.id} · {selectedStaff.role}</p></div><button onClick={()=>setSelectedStaff(null)} aria-label="Close"><X size={17}/></button></div><div className="wf-profile-summary"><span className="wf-avatar">{selectedStaff.initials}</span><div><b>{selectedStaff.department}</b><small>{selectedStaff.branch} · {selectedStaff.employmentType}</small></div></div><div className="wf-profile-details"><div><span>Joined</span><b>{selectedStaff.joinedOn}</b></div><div><span>Shift</span><b>{getShift(selectedStaff.shiftId)?.name||"Unassigned"}</b></div><div><span>Credential expiry</span><b>{selectedStaff.credentialExpiry}</b></div><div><span>Monthly salary</span><b>{money(selectedStaff.monthlySalary)}</b></div><div><span>Email</span><b>{selectedStaff.email||"Not provided"}</b></div><div><span>Phone</span><b>{selectedStaff.phone||"Not provided"}</b></div></div><div className="wf-modal-actions"><button onClick={()=>setSelectedStaff(null)}>Close</button></div></section></div>}
- </div>;
+type Tab = "People" | "Attendance" | "Shifts" | "Leave";
+const today = () => new Date().toISOString().slice(0, 10);
+const key = () => globalThis.crypto?.randomUUID?.() ?? `attendance-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const statusLabel = (value: string) => value.replaceAll("_", " ").toLowerCase().replace(/^./, x => x.toUpperCase());
+
+export function WorkforceWorkspace() {
+  const auth = useAuth();
+  const organizationId = auth.selectedOrganization?.organizationId ?? "";
+  const branchId = auth.selectedBranch?.branchId ?? "";
+  const permissions = auth.selectedOrganization?.permissions ?? [];
+  const canStaffRead = permissions.includes("STAFF.READ") || permissions.includes("STAFF.MANAGE");
+  const canStaffManage = permissions.includes("STAFF.MANAGE");
+  const canUserRead = permissions.includes("IDENTITY.USER_READ") || permissions.includes("IDENTITY.USER_MANAGE");
+  const canShiftRead = permissions.includes("SHIFT.READ") || permissions.includes("SHIFT.MANAGE");
+  const canShiftManage = permissions.includes("SHIFT.MANAGE");
+  const canAttendanceRead = permissions.includes("ATTENDANCE.READ") || permissions.includes("ATTENDANCE.MANAGE");
+  const canAttendanceManage = permissions.includes("ATTENDANCE.MANAGE");
+  const canLeaveReview = permissions.includes("WORKFORCE.LEAVE_REVIEW");
+  const api = useMemo(() => organizationId && branchId ? createWorkforceApi({ organizationId, branchId }) : null,
+    [organizationId, branchId]);
+
+  const [tab, setTab] = useState<Tab>("People");
+  const [staff, setStaff] = useState<WorkforceStaff[]>([]);
+  const [users, setUsers] = useState<WorkforceOrganizationUser[]>([]);
+  const [shifts, setShifts] = useState<ShiftTemplate[]>([]);
+  const [assignments, setAssignments] = useState<ShiftAssignment[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
+  const [leave, setLeave] = useState<WorkforceLeaveRequest[]>([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [staffDialog, setStaffDialog] = useState(false);
+  const [shiftDialog, setShiftDialog] = useState(false);
+  const [assignmentDialog, setAssignmentDialog] = useState(false);
+  const [leaveDialog, setLeaveDialog] = useState(false);
+  const [identityId, setIdentityId] = useState("");
+  const [employeeNumber, setEmployeeNumber] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
+  const [employmentType, setEmploymentType] = useState<WorkforceStaff["employmentType"]>("FULL_TIME");
+  const [joinedOn, setJoinedOn] = useState(today());
+  const [shiftCode, setShiftCode] = useState("");
+  const [shiftName, setShiftName] = useState("");
+  const [startsAt, setStartsAt] = useState("08:00");
+  const [endsAt, setEndsAt] = useState("16:00");
+  const [departmentCode, setDepartmentCode] = useState("");
+  const [assignmentStaff, setAssignmentStaff] = useState("");
+  const [assignmentShift, setAssignmentShift] = useState("");
+  const [assignmentDate, setAssignmentDate] = useState(today());
+  const [leaveStaff, setLeaveStaff] = useState("");
+  const [leaveType, setLeaveType] = useState("ANNUAL");
+  const [leaveStart, setLeaveStart] = useState(today());
+  const [leaveEnd, setLeaveEnd] = useState(today());
+  const [leaveReason, setLeaveReason] = useState("");
+  const [reviewReason, setReviewReason] = useState("");
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    if (!api) { setLoading(false); setError("Select an authorized organization and branch to access workforce records."); return; }
+    setLoading(true); setError("");
+    const jobs: Promise<void>[] = [];
+    const safely = async <T,>(request: Promise<T>, setter: (value: T) => void) => {
+      try { setter(await request); }
+      catch (cause) { if (!signal?.aborted) setError(cause instanceof Error ? cause.message : "A workforce service could not be loaded."); }
+    };
+    if (canStaffRead) jobs.push(safely(api.listStaff(signal), setStaff));
+    if (canUserRead && canStaffManage) jobs.push(safely(api.listOrganizationUsers(signal), setUsers));
+    if (canShiftRead) {
+      jobs.push(safely(api.listShifts(signal), setShifts));
+      jobs.push(safely(api.listAssignments(undefined, undefined, signal), setAssignments));
+    }
+    if (canAttendanceRead) jobs.push(safely(api.listAttendance(today(), signal), setAttendance));
+    if (canStaffRead) jobs.push(safely(api.listLeaveRequests(signal), setLeave));
+    await Promise.all(jobs);
+    if (!signal?.aborted) setLoading(false);
+  }, [api, canStaffRead, canStaffManage, canUserRead, canShiftRead, canAttendanceRead]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  const staffMap = useMemo(() => new Map(staff.map(x => [x.id, x])), [staff]);
+  const shiftMap = useMemo(() => new Map(shifts.map(x => [x.id, x])), [shifts]);
+  const activeStaff = staff.filter(x => x.statusCode === "ACTIVE");
+  const availableUsers = users.filter(user => user.isActive && user.branches.some(branch => branch.branchId === branchId) &&
+    !staff.some(profile => profile.externalIdentityId === user.identityId));
+  const filteredStaff = staff.filter(x => [x.employeeNumber, x.displayName, x.jobTitle, x.employmentType]
+    .join(" ").toLowerCase().includes(query.toLowerCase()));
+  const presentCount = attendance.filter(x => x.statusCode === "PRESENT" || x.statusCode === "LATE").length;
+  const pendingLeave = leave.filter(x => x.statusCode === "PENDING").length;
+  const assignedToday = assignments.filter(x => x.shiftDate === today() && x.statusCode === "SCHEDULED").length;
+
+  const run = async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true); setError(""); setNotice("");
+    try { await action(); await load(); setNotice(message); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "The workforce action could not be completed."); }
+    finally { setBusy(false); }
+  };
+
+  const addStaff = () => {
+    if (!api || !identityId || !employeeNumber.trim() || !displayName.trim() || !jobTitle.trim()) return;
+    void run(() => api.createStaff({ externalIdentityId: identityId, employeeNumber: employeeNumber.trim(),
+      displayName: displayName.trim(), jobTitle: jobTitle.trim(), employmentType, joinedOn }),
+      "Staff profile created and linked to the existing organization identity.");
+    setStaffDialog(false); setIdentityId(""); setEmployeeNumber(""); setDisplayName(""); setJobTitle("");
+  };
+  const addShift = () => {
+    if (!api || !shiftCode.trim() || !shiftName.trim() || startsAt === endsAt) return;
+    void run(() => api.createShift({ shiftCode: shiftCode.trim(), displayName: shiftName.trim(),
+      startsAt, endsAt, departmentCode: departmentCode.trim() || null }), "Shift template created.");
+    setShiftDialog(false); setShiftCode(""); setShiftName(""); setDepartmentCode("");
+  };
+  const addAssignment = () => {
+    if (!api || !assignmentStaff || !assignmentShift) return;
+    void run(() => api.createAssignment({ staffProfileId: assignmentStaff, shiftTemplateId: assignmentShift, shiftDate: assignmentDate }),
+      "Shift assigned to the staff member.");
+    setAssignmentDialog(false); setAssignmentStaff(""); setAssignmentShift("");
+  };
+  const addLeave = () => {
+    if (!api || !leaveStaff || !leaveReason.trim() || leaveEnd < leaveStart) return;
+    void run(() => api.createLeaveRequest({ staffProfileId: leaveStaff, leaveTypeCode: leaveType,
+      startsOn: leaveStart, endsOn: leaveEnd, reason: leaveReason.trim() }), "Leave request submitted for review.");
+    setLeaveDialog(false); setLeaveReason("");
+  };
+  const attendanceFor = (assignmentId: string) => attendance.find(x => x.shiftAssignmentId === assignmentId);
+
+  return <div className="workforce-workspace">
+    <section className="wf-hero"><div><span className="wf-eyebrow"><i/> PEOPLE OPERATIONS · WORKFORCE</span><h1>People make<br/><em>care happen.</em></h1><p>Manage branch staff profiles, roster assignments, attendance and leave through authorized workforce services.</p></div><aside><Users size={26}/><b>Workforce operations</b><small>Live branch records</small>{canStaffManage && <button onClick={() => setStaffDialog(true)}><Plus size={15}/> Add staff profile</button>}</aside></section>
+    <div className="wf-safety"><ShieldCheck size={17}/><span><b>Operational controls.</b> Attendance in this stage is manually recorded and audited; no biometric device, payroll engine, statutory filing or professional licence verification is connected.</span></div>
+    {error && <div className="wf-notice"><AlertTriangle size={15}/><span>{error}</span><button onClick={() => void load()} aria-label="Retry"><RefreshCw size={14}/></button></div>}
+    {notice && <div className="wf-notice"><Check size={15}/><span>{notice}</span><button onClick={() => setNotice("")} aria-label="Dismiss"><X size={14}/></button></div>}
+    <section className="wf-metrics"><article><span>Active staff</span><b>{staff.filter(x => x.statusCode === "ACTIVE").length}</b><small>Registered for this branch</small></article><article><span>Attendance today</span><b>{presentCount}</b><small>Manual check-in records</small></article><article><span>Scheduled today</span><b>{assignedToday}</b><small>Active shift assignments</small></article><article><span>Pending leave</span><b>{pendingLeave}</b><small>Awaiting authorized review</small></article></section>
+    <nav className="wf-tabs">{(["People","Attendance","Shifts","Leave"] as Tab[]).map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => { setTab(item); setNotice(""); }}>{item}</button>)}</nav>
+    {loading && <p className="wf-muted">Loading authorized workforce records…</p>}
+    {tab === "People" && <section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">EMPLOYEE DIRECTORY</span><h2>People & profiles</h2><p>Profiles link to existing organization identities and branch memberships.</p></div>{canStaffManage && <button className="wf-primary" disabled={!canUserRead} onClick={() => setStaffDialog(true)}><Plus size={14}/> Add staff</button>}</div><div className="wf-toolbar"><label><Search size={15}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search employee, ID or role"/></label></div><div className="wf-people-grid">{filteredStaff.map(person => <article key={person.id}><div className="wf-person-top"><span className="wf-avatar">{person.displayName.split(" ").map(x => x[0]).slice(0,2).join("").toUpperCase()}</span><span className={"wf-status " + person.statusCode.toLowerCase()}>{statusLabel(person.statusCode)}</span></div><h3>{person.displayName}</h3><p>{person.jobTitle}</p><div className="wf-person-details"><span>{person.employeeNumber}</span><span>{person.employmentType.replaceAll("_"," ")}</span><span>Joined {person.joinedOn}</span></div></article>)}</div>{!filteredStaff.length && <p className="wf-empty">No staff profiles are registered for this branch.</p>}</section>}
+    {tab === "Attendance" && <section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">TIME & ATTENDANCE</span><h2>Daily attendance</h2><p>{today()} · Manual records linked to scheduled shifts.</p></div><Clock3 size={22}/></div><div className="wf-attendance-list">{assignments.filter(x => x.shiftDate === today() && x.statusCode === "SCHEDULED").map(assignment => { const person = staffMap.get(assignment.staffProfileId); const shift = shiftMap.get(assignment.shiftTemplateId); const record = attendanceFor(assignment.id); return <article key={assignment.id}><span className="wf-avatar">{person?.displayName.split(" ").map(x => x[0]).slice(0,2).join("").toUpperCase() ?? "—"}</span><div><b>{person?.displayName ?? "Staff profile"}</b><small>{person?.employeeNumber} · {shift?.displayName ?? "Shift"}</small></div><div className="wf-time"><Clock3 size={14}/>{record ? new Date(record.checkedInAtUtc).toLocaleTimeString() : "Not checked in"}<small>{record?.checkedOutAtUtc ? "Checked out" : record ? "Checked in" : "Awaiting check-in"}</small></div>{record ? <span className={"wf-status " + record.statusCode.toLowerCase()}>{statusLabel(record.statusCode)}</span> : <span className="wf-status pending">Pending</span>}{canAttendanceManage && <div>{!record && <button className="wf-primary" disabled={busy} onClick={() => void run(() => api!.checkIn(assignment.id, today(), key()), "Manual check-in recorded.")}>Check in</button>}{record && !record.checkedOutAtUtc && <button className="wf-primary" disabled={busy} onClick={() => void run(() => api!.checkOut(record.id), "Manual check-out recorded.")}>Check out</button>}</div>}</article>; })}</div>{!assignments.some(x => x.shiftDate === today() && x.statusCode === "SCHEDULED") && <p className="wf-empty">No active shift assignments are scheduled for today.</p>}</section>}
+    {tab === "Shifts" && <section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">ROSTER MANAGEMENT</span><h2>Shift templates & assignments</h2><p>Local branch shift templates and date-based staff assignments.</p></div>{canShiftManage && <button className="wf-primary" onClick={() => setShiftDialog(true)}><Plus size={14}/> Add shift</button>}</div><div className="wf-shift-grid">{shifts.map(shift => <article key={shift.id}><div><Clock3 size={18}/><span>{shift.shiftCode}</span></div><h3>{shift.displayName}</h3><b>{shift.startsAt} — {shift.endsAt}</b><small>{shift.departmentCode ?? "All departments"}</small></article>)}</div><div className="wf-panel-head"><div><span className="wf-kicker">STAFF ROSTER</span><h2>Assignments</h2></div>{canShiftManage && <button className="wf-primary" disabled={!activeStaff.length || !shifts.length} onClick={() => setAssignmentDialog(true)}><Plus size={14}/> Assign shift</button>}</div><div className="wf-leave-list">{assignments.map(item => <article key={item.id}><div><b>{staffMap.get(item.staffProfileId)?.displayName ?? "Staff profile"}</b><small>{staffMap.get(item.staffProfileId)?.employeeNumber}</small></div><div><b>{shiftMap.get(item.shiftTemplateId)?.displayName ?? "Shift"}</b><small>{item.shiftDate}</small></div><span className={"wf-status " + item.statusCode.toLowerCase()}>{statusLabel(item.statusCode)}</span>{canShiftManage && item.statusCode === "SCHEDULED" && <button disabled={busy} onClick={() => void run(() => api!.cancelAssignment(item.id), "Shift assignment cancelled.")}>Cancel</button>}</article>)}</div></section>}
+    {tab === "Leave" && <section className="wf-panel"><div className="wf-panel-head"><div><span className="wf-kicker">TIME OFF MANAGEMENT</span><h2>Leave requests</h2><p>Requests are reviewed by a different authorized staff member.</p></div><button className="wf-primary" disabled={!activeStaff.length} onClick={() => setLeaveDialog(true)}><Plus size={14}/> New request</button></div><div className="wf-leave-list">{leave.map(item => <article key={item.id}><div><b>{staffMap.get(item.staffProfileId)?.displayName ?? "Staff profile"}</b><small>{item.leaveTypeCode} · {item.startsOn} — {item.endsOn}</small></div><div><b>{item.reason}</b><small>{item.reviewReason ?? "Awaiting review"}</small></div><span className={"wf-status " + item.statusCode.toLowerCase()}>{statusLabel(item.statusCode)}</span>{canLeaveReview && item.statusCode === "PENDING" && <div className="wf-review-actions"><input aria-label={"Review reason " + item.id} value={reviewReason} onChange={e => setReviewReason(e.target.value)} placeholder="Decision reason"/><button disabled={busy || !reviewReason.trim()} onClick={() => void run(() => api!.reviewLeaveRequest(item.id, true, reviewReason.trim()), "Leave request approved.")}>Approve</button><button disabled={busy || !reviewReason.trim()} onClick={() => void run(() => api!.reviewLeaveRequest(item.id, false, reviewReason.trim()), "Leave request rejected.")}>Reject</button></div>}</article>)}</div>{!leave.length && <p className="wf-empty">No leave requests are recorded.</p>}</section>}
+    <section className="wf-safety"><AlertTriangle size={16}/><span>Payroll calculation/disbursement, tax and statutory deductions, credential verification, biometric devices, overtime rules and external HRMS integrations are not part of this connected workforce slice.</span></section>
+
+    {staffDialog && <div className="wf-backdrop"><section className="wf-modal" role="dialog" aria-modal="true" aria-labelledby="wf-staff-title"><div className="wf-modal-head"><div><span className="wf-kicker">EMPLOYEE DIRECTORY</span><h2 id="wf-staff-title">Register staff profile</h2><p>Links an existing organization user; it does not create a login identity.</p></div><button onClick={() => setStaffDialog(false)} aria-label="Close"><X size={17}/></button></div><label>Organization identity<select value={identityId} onChange={e => setIdentityId(e.target.value)}><option value="">Select an active branch user</option>{availableUsers.map(user => <option key={user.identityId} value={user.identityId}>{user.displayName ?? user.email ?? user.identityId}</option>)}</select></label><label>Employee number<input value={employeeNumber} onChange={e => setEmployeeNumber(e.target.value)} /></label><label>Display name<input value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Job title<input value={jobTitle} onChange={e => setJobTitle(e.target.value)} /></label><div className="wf-form-grid"><label>Employment type<select value={employmentType} onChange={e => setEmploymentType(e.target.value as WorkforceStaff["employmentType"])}><option value="FULL_TIME">Full-time</option><option value="PART_TIME">Part-time</option><option value="CONTRACT">Contract</option><option value="TEMPORARY">Temporary</option></select></label><label>Joined on<input type="date" value={joinedOn} onChange={e => setJoinedOn(e.target.value)}/></label></div><div className="wf-modal-actions"><button onClick={() => setStaffDialog(false)}>Cancel</button><button className="wf-primary" disabled={busy || !identityId || !employeeNumber.trim() || !displayName.trim() || !jobTitle.trim()} onClick={addStaff}>Save staff profile</button></div></section></div>}
+    {shiftDialog && <div className="wf-backdrop"><section className="wf-modal" role="dialog" aria-modal="true" aria-labelledby="wf-shift-title"><div className="wf-modal-head"><div><span className="wf-kicker">SHIFT TEMPLATES</span><h2 id="wf-shift-title">Create shift</h2></div><button onClick={() => setShiftDialog(false)} aria-label="Close"><X size={17}/></button></div><label>Shift code<input value={shiftCode} onChange={e => setShiftCode(e.target.value)}/></label><label>Display name<input value={shiftName} onChange={e => setShiftName(e.target.value)}/></label><div className="wf-form-grid"><label>Starts at<input type="time" value={startsAt} onChange={e => setStartsAt(e.target.value)}/></label><label>Ends at<input type="time" value={endsAt} onChange={e => setEndsAt(e.target.value)}/></label></div><label>Department code (optional)<input value={departmentCode} onChange={e => setDepartmentCode(e.target.value)}/></label><div className="wf-modal-actions"><button onClick={() => setShiftDialog(false)}>Cancel</button><button className="wf-primary" disabled={busy || !shiftCode.trim() || !shiftName.trim() || startsAt === endsAt} onClick={addShift}>Save shift</button></div></section></div>}
+    {assignmentDialog && <div className="wf-backdrop"><section className="wf-modal" role="dialog" aria-modal="true" aria-labelledby="wf-assignment-title"><div className="wf-modal-head"><div><span className="wf-kicker">ROSTER MANAGEMENT</span><h2 id="wf-assignment-title">Assign shift</h2></div><button onClick={() => setAssignmentDialog(false)} aria-label="Close"><X size={17}/></button></div><label>Staff member<select value={assignmentStaff} onChange={e => setAssignmentStaff(e.target.value)}><option value="">Select staff</option>{activeStaff.map(person => <option key={person.id} value={person.id}>{person.displayName} · {person.employeeNumber}</option>)}</select></label><label>Shift template<select value={assignmentShift} onChange={e => setAssignmentShift(e.target.value)}><option value="">Select shift</option>{shifts.map(shift => <option key={shift.id} value={shift.id}>{shift.displayName} · {shift.startsAt}–{shift.endsAt}</option>)}</select></label><label>Shift date<input type="date" value={assignmentDate} onChange={e => setAssignmentDate(e.target.value)}/></label><div className="wf-modal-actions"><button onClick={() => setAssignmentDialog(false)}>Cancel</button><button className="wf-primary" disabled={busy || !assignmentStaff || !assignmentShift} onClick={addAssignment}>Assign shift</button></div></section></div>}
+    {leaveDialog && <div className="wf-backdrop"><section className="wf-modal" role="dialog" aria-modal="true" aria-labelledby="wf-leave-title"><div className="wf-modal-head"><div><span className="wf-kicker">TIME OFF MANAGEMENT</span><h2 id="wf-leave-title">New leave request</h2></div><button onClick={() => setLeaveDialog(false)} aria-label="Close"><X size={17}/></button></div><label>Staff member<select value={leaveStaff} onChange={e => setLeaveStaff(e.target.value)}><option value="">Select staff</option>{activeStaff.map(person => <option key={person.id} value={person.id}>{person.displayName}</option>)}</select></label><label>Leave type<select value={leaveType} onChange={e => setLeaveType(e.target.value)}>{["ANNUAL","SICK","PERSONAL","MATERNITY_PATERNITY","COMPENSATORY"].map(type => <option key={type} value={type}>{statusLabel(type)}</option>)}</select></label><div className="wf-form-grid"><label>From<input type="date" value={leaveStart} onChange={e => setLeaveStart(e.target.value)}/></label><label>To<input type="date" value={leaveEnd} onChange={e => setLeaveEnd(e.target.value)}/></label></div><label>Reason<input value={leaveReason} onChange={e => setLeaveReason(e.target.value)}/></label><div className="wf-modal-actions"><button onClick={() => setLeaveDialog(false)}>Cancel</button><button className="wf-primary" disabled={busy || !leaveStaff || !leaveReason.trim() || leaveEnd < leaveStart} onClick={addLeave}>Submit request</button></div></section></div>}
+  </div>;
 }
