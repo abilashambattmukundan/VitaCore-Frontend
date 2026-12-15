@@ -25,6 +25,15 @@ describe("accounting API provider", () => {
       "organizations/org-1/accounting/journals?fiscalPeriodId=period-1", undefined, headers);
   });
 
+  it("loads a trial balance for a selected fiscal period", () => {
+    const api = createAccountingApi(context);
+    api.getTrialBalance("period-1");
+    expect(apiGet).toHaveBeenCalledWith(
+      "organizations/org-1/accounting/reports/trial-balance?fiscalPeriodId=period-1",
+      undefined, headers,
+    );
+  });
+
   it("sends idempotency keys for journal creation and reversal", () => {
     const api = createAccountingApi(context);
     const journal = { fiscalPeriodId: "period-1", journalNumber: "JRN-1",
