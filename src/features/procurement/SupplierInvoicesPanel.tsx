@@ -91,14 +91,14 @@ export function SupplierInvoicesPanel() {
 
   return <section className="enterprise-panel supplier-invoices">
     <header><div><span className="enterprise-kicker">ACCOUNTS PAYABLE · STAGE 6C</span><h2>Supplier invoices</h2><p>Capture supplier invoices, match them to purchase orders and accepted receipts, then route them for independent approval.</p></div>
-      {canCapture && <button disabled={!openOrders.length || busy} onClick={() => { setOrderId(openOrders[0]?.id ?? ""); setLineId(openOrders[0]?.lines[0]?.id ?? ""); setShowForm(true); }}><FilePlus2 size={14}/> Capture invoice</button>}
+      {canCapture && <button disabled={!openOrders.length || busy} onClick={() => { setEditingInvoiceId(null); setOrderId(openOrders[0]?.id ?? ""); setLineId(openOrders[0]?.lines[0]?.id ?? ""); setShowForm(true); }}><FilePlus2 size={14}/> Capture invoice</button>}
     </header>
     <div className="enterprise-safety" role="note"><ShieldAlert size={16}/><span>Invoice matching is not payment processing. No bank transfer, tax interpretation, inventory posting or automatic journal posting is performed.</span></div>
     {error && <div className="enterprise-safety" role="alert">{error}<button onClick={() => void load()}><RefreshCw size={14}/> Retry</button></div>}
     {notice && <div className="enterprise-safety"><CheckCircle2 size={16}/><span>{notice}</span></div>}
     {loading ? <p className="enterprise-empty">Loading supplier invoices…</p> : <div className="enterprise-table-wrap"><table className="enterprise-table"><thead><tr><th>Invoice</th><th>Supplier</th><th>PO</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>
       {invoices.map(invoice => <tr key={invoice.id}><td><b>{invoice.invoiceNumber}</b></td><td>{invoice.vendorName ?? invoice.vendorId}</td><td>{orders.find(x => x.id === invoice.purchaseOrderId)?.purchaseOrderNumber ?? invoice.purchaseOrderId}</td><td>{invoice.invoiceDate}</td><td>{money(invoice.invoiceTotal, invoice.currencyCode)}</td><td><span className="enterprise-state">{invoice.statusCode}</span></td><td><div className="proc-actions">
-        {invoice.statusCode === "EXCEPTION" && canCapture && invoice.createdByIdentityId === identityId && <button disabled={busy} onClick={() => revise(invoice)}>Revise</button>}
+        {invoice.statusCode === "EXCEPTION" && invoice.lines.length === 1 && canCapture && invoice.createdByIdentityId === identityId && <button disabled={busy} onClick={() => revise(invoice)}>Revise</button>}
         {["DRAFT", "EXCEPTION"].includes(invoice.statusCode) && canMatch && <button disabled={busy} onClick={() => void (async () => {
           setBusy(true); setError(""); setNotice("");
           try {
@@ -122,7 +122,7 @@ export function SupplierInvoicesPanel() {
       <label>Description<input value={description} onChange={e => setDescription(e.target.value)} placeholder={selectedLine?.itemDescription}/></label>
       <div className="proc-form-grid"><label>Unit price<input type="number" min="0" step="0.01" value={unitPrice} onChange={e => setUnitPrice(e.target.value)}/></label><label>Tax amount<input type="number" min="0" step="0.01" value={tax} onChange={e => setTax(e.target.value)}/></label></div>
       <p className="enterprise-note">{editingInvoiceId ? "Correct the captured line and submit it for a fresh three-way match. Invoice identity and purchase order remain fixed." : "The server recalculates totals and verifies that each line belongs to the selected purchase order."} Tax amount is recorded as supplied; no tax treatment is inferred.</p>
-      <footer><button onClick={() => setShowForm(false)}>Cancel</button><button disabled={busy || !invoiceNumber.trim() || !selectedLine || Number(qty) <= 0 || !/^[A-Z]{3}$/.test(currency)} onClick={() => void submit()}>{editingInvoiceId ? "Save correction" : "Save invoice"}</button></footer>
+      <footer><button onClick={() => { setShowForm(false); setEditingInvoiceId(null); }}>Cancel</button><button disabled={busy || !invoiceNumber.trim() || !selectedLine || Number(qty) <= 0 || !/^[A-Z]{3}$/.test(currency)} onClick={() => void submit()}>{editingInvoiceId ? "Save correction" : "Save invoice"}</button></footer>
     </section></div>}
   </section>;
 }
