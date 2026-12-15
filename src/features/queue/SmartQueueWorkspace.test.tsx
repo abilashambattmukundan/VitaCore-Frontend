@@ -76,6 +76,21 @@ describe("SmartQueueWorkspace", () => {
     expect(mocks.api.checkIn).not.toHaveBeenCalled();
   });
 
+  it("submits the selected visit type with an idempotency key", async () => {
+    render(<SmartQueueWorkspace />);
+    await screen.findAllByText("GM-001");
+    fireEvent.click(screen.getByRole("button", { name: "Check in patient" }));
+    fireEvent.change(screen.getByLabelText("Patient"), { target: { value: patient.id } });
+    fireEvent.change(screen.getByLabelText("Department"), { target: { value: department.id } });
+    fireEvent.change(screen.getByLabelText("Visit type"), { target: { value: "FOLLOW_UP" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create queue token" }));
+    expect(await screen.findByText("Patient checked in. The queue token is active.")).toBeInTheDocument();
+    expect(mocks.api.checkIn).toHaveBeenCalledWith(
+      { patientId: patient.id, departmentId: department.id, visitTypeCode: "FOLLOW_UP" },
+      "queue-test-idempotency-key",
+    );
+  });
+
   it("calls the next patient only after a department is selected", async () => {
     render(<SmartQueueWorkspace />);
     await screen.findAllByText("GM-001");
