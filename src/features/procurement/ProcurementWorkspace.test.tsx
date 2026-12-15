@@ -4,7 +4,7 @@ import { ProcurementWorkspace } from "./ProcurementWorkspace";
 
 const mocks = vi.hoisted(() => ({
   auth: { selectedOrganization: { organizationId: "org-1", permissions: [] as string[] },
-    selectedBranch: { branchId: "branch-1" } },
+    selectedBranch: { branchId: "branch-1" }, identity: { identityId: "identity-1" } },
   api: { listVendors: vi.fn(), createVendor: vi.fn(), reviewVendor: vi.fn(),
     listRequisitions: vi.fn(), createRequisition: vi.fn(), submitRequisition: vi.fn(),
     reviewRequisition: vi.fn(), listPurchaseOrders: vi.fn(), createPurchaseOrder: vi.fn(),
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../auth/auth-context", () => ({ useAuth: () => mocks.auth }));
 vi.mock("./providers/procurement-api", () => ({ createProcurementApi: () => mocks.api }));
 
-const vendor = { id: "vendor-1", vendorCode: "SUP-1", legalName: "Sterile Supplies",
+const vendor = { id: "vendor-1", vendorCode: "SUP-1", legalName: "Sterile Supplies", createdByIdentityId: "identity-2",
   categoryCode: "MEDICAL", contactName: null, email: "supplier@example.test", phone: null,
   statusCode: "ACTIVE", reviewReason: null, reviewedAtUtc: null };
 const requisition = { id: "req-1", requisitionNumber: "REQ-1", departmentCode: "ER",
@@ -51,6 +51,17 @@ describe("ProcurementWorkspace", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText("Department code")).toBeInTheDocument();
     expect(screen.getByLabelText("Item description")).toBeInTheDocument();
+  });
+
+  it("hides vendor and requisition self-review actions from their creators", async () => {
+    mocks.api.listVendors.mockResolvedValue([{ ...vendor, statusCode: "UNDER_REVIEW", createdByIdentityId: "identity-1" }]);
+    mocks.api.listRequisitions.mockResolvedValue([{ ...requisition, statusCode: "SUBMITTED", requestedByIdentityId: "identity-1" }]);
+    render(<ProcurementWorkspace onNavigate={vi.fn()} />);
+    await screen.findByText("REQ-1");
+    fireEvent.click(screen.getByRole("button", { name: "Vendors" }));
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Requisitions" }));
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
   });
 
   it("routes Pharmacy navigation without claiming receipt updates inventory", async () => {
