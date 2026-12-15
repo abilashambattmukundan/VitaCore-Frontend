@@ -6,3 +6,9 @@
 .procurement-remote .ap-journal-lines article small{font-size:10px;color:var(--text-muted,#718087);line-height:1.5}
 .procurement-remote .ap-journal-lines article label{margin:0}
 @media(max-width:700px){.procurement-remote .ap-journal-lines>article{grid-template-columns:1fr}}
+
+.procurement-remote .ap-invoice-lines{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+.procurement-remote .ap-invoice-lines>header{display:flex;align-items:center;justify-content:space-between}
+.procurement-remote .ap-invoice-lines>article{display:grid;grid-template-columns:1fr;gap:10px;border:1px solid var(--border,#dce5e2);border-radius:10px;padding:12px}
+.procurement-remote .ap-invoice-line-heading{display:flex;align-items:center;justify-content:space-between}
+.procurement-remote .ap-invoice-lines small{color:var(--text-muted,#718087)}
