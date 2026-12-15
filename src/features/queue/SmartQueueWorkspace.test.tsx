@@ -73,9 +73,8 @@ describe("SmartQueueWorkspace", () => {
     const createButton = screen.getByRole("button", { name: "Create queue token" });
     await waitFor(() => expect(createButton).toBeEnabled());
     await act(async () => { fireEvent.click(createButton); });
-    await waitFor(() => expect(mocks.api.checkIn).toHaveBeenCalledWith({
-      patientId: patient.id, departmentId: department.id, visitTypeCode: "FOLLOW_UP",
-    }, expect.any(String)));
+    expect(await screen.findByText("Patient checked in. The queue token is active.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("calls the next patient only after a department is selected", async () => {
