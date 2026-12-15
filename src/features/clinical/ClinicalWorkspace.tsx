@@ -25,6 +25,7 @@ export function ClinicalWorkspace() {
   const canOrderRead = permissions.includes("ORDER.READ");
   const canOrderCreate = permissions.includes("ORDER.CREATE");
   const canOrderSubmit = permissions.includes("ORDER.SUBMIT");
+  const canMedicationSafetyReview = permissions.includes("MEDICATION.SAFETY_REVIEW");
   const canOrderAccept = permissions.includes("ORDER.DEPARTMENT_ACCEPT");
   const canOrderExecute = permissions.includes("ORDER.DEPARTMENT_EXECUTE");
   const canOrderCancel = permissions.includes("ORDER.CANCEL");
@@ -268,7 +269,7 @@ export function ClinicalWorkspace() {
               {order.categoryCode === "MEDICATION" && <p className="clinical-form-hint">Medication safety status: {order.safetyAssessmentStatusCode}. Prescribing and pharmacy dispatch are blocked until the governed safety workflow is connected.</p>}
               <div className="clinical-order-actions">
                 {canOrderSubmit && order.statusCode === "DRAFT" && order.categoryCode !== "MEDICATION" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.submit(order.id), "Order submitted to its department.")}>Submit order</button>}
-                {canOrderSubmit && order.statusCode === "DRAFT" && order.categoryCode === "MEDICATION" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.requestMedicationSafetyAssessment(order.id), "Medication safety assessment requested.")}>Request safety review</button>}
+                {canMedicationSafetyReview && order.statusCode === "DRAFT" && order.categoryCode === "MEDICATION" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.requestMedicationSafetyAssessment(order.id), "Medication safety assessment requested.")}>Request safety review</button>}
                 {canOrderAccept && order.statusCode === "SUBMITTED" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.accept(order.id), "Department accepted the order.")}>Accept</button>}
                 {canOrderExecute && order.statusCode === "ACCEPTED" && <button disabled={busy} onClick={() => void perform(() => ordersApi!.start(order.id), "Order execution started.")}>Start</button>}
                 {canOrderExecute && order.statusCode === "IN_PROGRESS" && !["LABORATORY","IMAGING"].includes(order.categoryCode) && <><input aria-label="Optional result reference" value={orderResultReference} onChange={event => setOrderResultReference(event.target.value)} placeholder="Optional result reference"/><button disabled={busy} onClick={() => void perform(async () => { await ordersApi!.complete(order.id, orderResultReference.trim() || null); setOrderResultReference(""); }, "Order completed.")}>Complete</button></>}
