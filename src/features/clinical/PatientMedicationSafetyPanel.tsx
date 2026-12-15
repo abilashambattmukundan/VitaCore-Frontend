@@ -4,10 +4,7 @@ import {
   createMedicationSafetyApi, type AllergyStatement, type AllergyReconciliation, type MedicationReconciliation,
   type MedicationStatement,
 } from "./providers/medication-safety-api";
-
-export function hasMedicationReconciliationReviewPermission(permissions: string[]): boolean {
-  return permissions.includes("MEDICATION.RECONCILE_REVIEW");
-}
+import { hasMedicationReconciliationReviewPermission } from "./medication-safety-permissions";
 
 type Props = {
   organizationId: string;
