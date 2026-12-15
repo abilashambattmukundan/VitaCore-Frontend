@@ -4,6 +4,7 @@ export type ProcurementContext = { organizationId: string; branchId: string };
 export type ProcurementVendor = {
   id: string; vendorCode: string; legalName: string; categoryCode: string;
   contactName: string | null; email: string | null; phone: string | null;
+  createdByIdentityId: string; reviewedByIdentityId?: string | null;
   statusCode: "UNDER_REVIEW" | "ACTIVE" | "BLOCKED"; reviewReason: string | null; reviewedAtUtc: string | null; version?: number;
 };
 export type RequisitionLine = {
@@ -22,7 +23,7 @@ export type PurchaseOrderLine = {
 export type PurchaseOrder = {
   id: string; requisitionId: string; vendorId: string; vendorName: string | null;
   purchaseOrderNumber: string; expectedDeliveryDate: string; statusCode: string;
-  issuedByIdentityId: string | null; issuedAtUtc: string | null; version: number; lines: PurchaseOrderLine[];
+  createdByIdentityId: string; issuedByIdentityId: string | null; issuedAtUtc: string | null; version: number; lines: PurchaseOrderLine[];
 };
 export type GoodsReceipt = {
   id: string; purchaseOrderId: string; receiptNumber: string; receivedOn: string;
