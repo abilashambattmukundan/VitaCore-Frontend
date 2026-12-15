@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SmartQueueWorkspace } from "./SmartQueueWorkspace";
 
 const mocks = vi.hoisted(() => ({
@@ -69,7 +69,7 @@ describe("SmartQueueWorkspace", () => {
     expect(departmentSelect.value).toBe(department.id);
     const createButton = screen.getByRole("button", { name: "Create queue token" });
     await waitFor(() => expect(createButton).toBeEnabled());
-    fireEvent.click(createButton);
+    await act(async () => { fireEvent.click(createButton); });
     await waitFor(() => expect(mocks.api.checkIn).toHaveBeenCalledWith({
       patientId: patient.id, departmentId: department.id, visitTypeCode: "FOLLOW_UP",
     }, expect.any(String)));
