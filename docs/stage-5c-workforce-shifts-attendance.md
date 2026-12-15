@@ -1,6 +1,6 @@
 # Stage 5C — Workforce, shifts, attendance and leave
 
-**Status: Live API workspace implemented; final CI and browser E2E validation pending.**
+**Status: Live API workspace and frontend CI validated; browser E2E remains open.**
 
 ## Connected frontend workflows
 
@@ -25,8 +25,8 @@
 
 - Provider tests verify selected branch headers, typed routes and idempotency key propagation.
 - Workspace tests must cover live loading, permission gating, shift assignment, attendance actions and reason-required leave review.
-- CI must pass all Vitest tests, ESLint with zero warnings, strict TypeScript checking and production build.
-- Browser E2E must verify organization/branch isolation, identity eligibility, duplicate assignments, idempotent attendance retries, single-use check-out and separation of duties for leave review.
+- Frontend CI passed on implementation commit c46838d03c693486154637e219b2eee0f4aba0fd: 96 tests across 28 files, ESLint with zero warnings, strict TypeScript checking and production build.
+- Browser E2E remains required to verify organization/branch isolation, identity eligibility, duplicate assignments, idempotent attendance retries, single-use check-out and separation of duties for leave review.
 
 ## Explicit exclusions
 
